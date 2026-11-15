@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build one self-contained HTML example deck for each slide template."""
+"""Build self-contained HTML example decks for every template and theme."""
 
 from __future__ import annotations
 
@@ -21,9 +21,11 @@ FRAME_WIDTH = 1280
 CARD_WIDTH = 600
 CARD_PADDING = 24
 PREVIEW_WIDTH = CARD_WIDTH - 2 * CARD_PADDING
+EXAMPLE_SIZE = "widescreen"
+EXAMPLE_BRAND = "default"
 
 
-def source_for_template(template: dict, theme: str, size: str) -> dict:
+def source_for_template(template: dict, theme: str, size: str, brand: str) -> dict:
     values: dict[str, object] = {}
     for field in template["fields"]:
         name = str(field["name"])
@@ -42,6 +44,7 @@ def source_for_template(template: dict, theme: str, size: str) -> dict:
         "title": f"{template['name']} example",
         "theme": theme,
         "size": size,
+        "brand": brand,
         "slides": [{"layout": template["id"], "values": values}],
     }
 
@@ -58,7 +61,14 @@ def size_ratio(size_file: Path) -> tuple[float, float]:
     return width, height
 
 
-def build_variant_index(variant_dir: Path, templates: list[dict], theme: str, size: str, size_file: Path) -> None:
+def build_variant_index(
+    variant_dir: Path,
+    templates: list[dict],
+    theme: str,
+    size: str,
+    brand: str,
+    size_file: Path,
+) -> None:
     """Create an offline gallery with scaled iframes for the generated decks."""
     ratio_width, ratio_height = size_ratio(size_file)
     frame_height = round(FRAME_WIDTH * ratio_height / ratio_width)
@@ -100,7 +110,7 @@ def build_variant_index(variant_dir: Path, templates: list[dict], theme: str, si
 </head>
 <body>
   <main>
-    <h1>{html.escape(size.title())} · {html.escape(theme.title())}</h1>
+    <h1>{html.escape(size.title())} · {html.escape(theme.title())} · {html.escape(brand.title())}</h1>
     <p class="intro">Slide previews use a {FRAME_WIDTH}px iframe viewport with the aspect ratio from <code>styles/sizes/{html.escape(size)}.css</code>.</p>
     <div class="grid">{''.join(cards)}</div>
   </main>
@@ -110,19 +120,19 @@ def build_variant_index(variant_dir: Path, templates: list[dict], theme: str, si
     (variant_dir / "index.html").write_text(document, encoding="utf-8")
 
 
-def build_root_index(output_dir: Path, variants: list[tuple[str, str, Path]]) -> None:
+def build_root_index(output_dir: Path, variants: list[tuple[str, str, str, Path]]) -> None:
     """Build a root page with a scaled title-slide preview for every variant."""
     title_cards = []
     title_card_width = 320
     title_card_padding = 16
     preview_width = title_card_width - 2 * title_card_padding
     scale = preview_width / FRAME_WIDTH
-    for size, theme, size_file in variants:
+    for size, theme, brand, size_file in variants:
         ratio_width, ratio_height = size_ratio(size_file)
         frame_height = round(FRAME_WIDTH * ratio_height / ratio_width)
         preview_height = round(frame_height * scale)
-        variant = f"{html.escape(size)}-{html.escape(theme)}"
-        label = f"{size.title()} · {theme.title()}"
+        variant = f"{html.escape(size)}-{html.escape(theme)}-{html.escape(brand)}"
+        label = f"{size.title()} · {theme.title()} · {brand.title()}"
         title_cards.append(f'''<article class="title-variant-card">
   <h3>{html.escape(label)}</h3>
   <div class="title-variant-preview" style="height:{preview_height}px">
@@ -156,7 +166,7 @@ def build_root_index(output_dir: Path, variants: list[tuple[str, str, Path]]) ->
 <body>
   <main>
     <h1>Presentation Examples</h1>
-    <p class="intro">Choose a size and theme to preview its title slide or show all slides.</p>
+    <p class="intro">Preview widescreen slides in the default brand; choose a theme or show all slides.</p>
     <div class="title-variant-grid">{''.join(title_cards)}</div>
   </main>
 </body>
@@ -187,23 +197,28 @@ def main() -> None:
         templates = builder.templates()
         if not any(template["id"] == "title" for template in templates):
             raise ValueError("Cannot build root preview: no 'title' slide template found")
-        size_files = sorted((builder.STYLE_DIR / "sizes").glob("*.css"))
+        size_file = builder.STYLE_DIR / "sizes" / f"{EXAMPLE_SIZE}.css"
+        if not size_file.is_file():
+            raise ValueError(f"Missing example slide size stylesheet: {size_file}")
+        brand_file = builder.STYLE_DIR / "brands" / f"{EXAMPLE_BRAND}.css"
+        if not brand_file.is_file():
+            raise ValueError(f"Missing example brand stylesheet: {brand_file}")
         theme_files = sorted((builder.STYLE_DIR / "themes").glob("*.css"))
         variants = []
-        for size_file in size_files:
-            size = size_file.stem
-            for theme_file in theme_files:
-                theme = theme_file.stem
-                variants.append((size, theme, size_file))
-                variant_dir = output_dir / f"{size}-{theme}"
-                variant_dir.mkdir(parents=True, exist_ok=True)
-                for template in templates:
-                    source = source_for_template(template, theme, size)
-                    output = variant_dir / f"{template['id']}.html"
-                    output.write_text(builder.render_source(source), encoding="utf-8")
-                    print(f"Created {output}")
-                build_variant_index(variant_dir, templates, theme, size, size_file)
-                print(f"Created {variant_dir / 'index.html'}")
+        for theme_file in theme_files:
+            theme = theme_file.stem
+            variants.append((EXAMPLE_SIZE, theme, EXAMPLE_BRAND, size_file))
+            variant_dir = output_dir / f"{EXAMPLE_SIZE}-{theme}-{EXAMPLE_BRAND}"
+            variant_dir.mkdir(parents=True, exist_ok=True)
+            for template in templates:
+                source = source_for_template(template, theme, EXAMPLE_SIZE, EXAMPLE_BRAND)
+                output = variant_dir / f"{template['id']}.html"
+                output.write_text(builder.render_source(source), encoding="utf-8")
+                print(f"Created {output}")
+            build_variant_index(
+                variant_dir, templates, theme, EXAMPLE_SIZE, EXAMPLE_BRAND, size_file
+            )
+            print(f"Created {variant_dir / 'index.html'}")
         build_root_index(output_dir, variants)
         print(f"Updated {output_dir / 'index.html'} with title-slide previews")
     finally:

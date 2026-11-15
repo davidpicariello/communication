@@ -24,6 +24,7 @@ TEMPLATE_DIR = ROOT / "templates"
 STYLE_DIR = ROOT / "styles"
 THEMES = {path.stem for path in (STYLE_DIR / "themes").glob("*.css")}
 SIZES = {path.stem for path in (STYLE_DIR / "sizes").glob("*.css")}
+BRANDS = {path.stem for path in (STYLE_DIR / "brands").glob("*.css")}
 
 
 def read_template(path: Path) -> dict:
@@ -101,6 +102,13 @@ def validate_source(source: object) -> dict:
     size = source.get("size", "widescreen")
     if size not in SIZES:
         raise ValueError(f"'size' must be one of: {', '.join(sorted(SIZES))}")
+    if "brand" not in source:
+        raise ValueError("'brand' is required")
+    brand = source["brand"]
+    if not isinstance(brand, str) or not brand.strip():
+        raise ValueError("'brand' must be a non-empty string")
+    if brand not in BRANDS:
+        raise ValueError(f"'brand' must be one of: {', '.join(sorted(BRANDS))}")
     slides_source = source.get("slides")
     if not isinstance(slides_source, list) or not slides_source:
         raise ValueError("'slides' must be a non-empty array")
@@ -137,7 +145,7 @@ def validate_source(source: object) -> dict:
             location = f"Slide {index} ({layout}) field '{name}'"
             normalized[name] = handler.validate(value, field, location=location)
         slides.append({"layout": layout, "values": normalized})
-    return {"title": title, "theme": theme, "size": size, "slides": slides}
+    return {"title": title, "theme": theme, "size": size, "brand": brand, "slides": slides}
 
 
 def render_source(source: dict) -> str:
@@ -169,18 +177,32 @@ def render_source(source: dict) -> str:
         normalized["title"],
         normalized["theme"],
         normalized["size"],
+        normalized["brand"],
         rendered,
         source_data=source_data,
     )
 
 
-def css_bundle(theme: str, size: str) -> str:
-    files = [STYLE_DIR / "base.css", STYLE_DIR / "themes" / f"{theme}.css", STYLE_DIR / "sizes" / f"{size}.css"]
+def css_bundle(theme: str, size: str, brand: str) -> str:
+    files = [
+        STYLE_DIR / "base.css",
+        STYLE_DIR / "themes" / f"{theme}.css",
+        STYLE_DIR / "sizes" / f"{size}.css",
+        STYLE_DIR / "brands" / f"{brand}.css",
+    ]
     return "\n".join(path.read_text(encoding="utf-8") for path in files)
 
 
-def make_deck(title: str, theme: str, size: str, slides: list[str], *, source_data: dict | None = None) -> str:
-    style = css_bundle(theme, size)
+def make_deck(
+    title: str,
+    theme: str,
+    size: str,
+    brand: str,
+    slides: list[str],
+    *,
+    source_data: dict | None = None,
+) -> str:
+    style = css_bundle(theme, size, brand)
     title_html = esc(title)
     slides_html = "\n".join(slides)
     source_html = ""
@@ -195,7 +217,7 @@ def make_deck(title: str, theme: str, size: str, slides: list[str], *, source_da
   <title>{title_html}</title>
   <style>\n{style}\n</style>
 </head>
-<body data-theme="{esc(theme)}">
+<body data-theme="{esc(theme)}" data-brand="{esc(brand)}">
   <main class="deck" aria-label="{title_html}">
 {slides_html}
   </main>

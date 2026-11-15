@@ -1,0 +1,41 @@
+/*
+ * Google Business Profile-inspired brand tokens.
+ * Source: https://business.google.com/us/business-profile/
+ * The page is light-themed; the dark palette is a contrast-adjusted companion.
+ * Google Sans is used when installed, with local system-font fallbacks for offline decks.
+ */
+body[data-brand="google"][data-theme="light"] {
+  --background: #fff;
+  --foreground: #202124;
+  --muted: #5f6368;
+  --accent: #1a73e8;
+  --surface: #f8f9fa;
+  --rule: #dadce0;
+
+  --brand-blue: #1a73e8;
+  --brand-blue-soft: #e8f0fe;
+  --brand-red: #ea4335;
+  --brand-yellow: #fbbc04;
+  --brand-green: #34a853;
+  --brand-radius: 20px;
+
+  --brand-font-family: "Google Sans", "Product Sans", Arial, sans-serif;
+}
+
+body[data-brand="google"][data-theme="dark"] {
+  --background: #202124;
+  --foreground: #e8eaed;
+  --muted: #9aa0a6;
+  --accent: #8ab4f8;
+  --surface: #303134;
+  --rule: #5f6368;
+
+  --brand-blue: #8ab4f8;
+  --brand-blue-soft: #263b57;
+  --brand-red: #f28b82;
+  --brand-yellow: #fdd663;
+  --brand-green: #81c995;
+  --brand-radius: 20px;
+
+  --brand-font-family: "Google Sans", "Product Sans", Arial, sans-serif;
+}

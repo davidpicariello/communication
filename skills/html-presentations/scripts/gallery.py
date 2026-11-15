@@ -100,7 +100,7 @@ def main() -> None:
   <details><summary>Fields and input types</summary><ul>{fields_html}</ul></details>
 </article>''')
 
-    css = builder.css_bundle("light", "widescreen")
+    css = builder.css_bundle("light", "widescreen", "default")
     # Scale a live slide to fit the card without adding a screenshot dependency.
     gallery_css = css + "\n" + """
     body { display:block; min-height:100vh; height:auto; overflow:auto; padding:36px; background:#edf0f6; }
@@ -121,7 +121,7 @@ def main() -> None:
     """
     document = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Presentation Layout Gallery</title><style>{gallery_css}</style></head>
-<body data-theme="light"><main class="gallery"><h1>Presentation Layout Gallery</h1><p>Browse the available slide layouts and their input fields.</p><div class="gallery-grid">{''.join(previews)}</div></main></body></html>'''
+<body data-theme="light" data-brand="default"><main class="gallery"><h1>Presentation Layout Gallery</h1><p>Browse the available slide layouts and their input fields.</p><div class="gallery-grid">{''.join(previews)}</div></main></body></html>'''
     output = ROOT / "examples" / "index.html"
     output.write_text(document, encoding="utf-8")
     print(f"Created {output}")

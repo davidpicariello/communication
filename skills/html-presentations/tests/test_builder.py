@@ -21,6 +21,7 @@ class BuilderTests(unittest.TestCase):
             "title": "Sample deck",
             "theme": "light",
             "size": "widescreen",
+            "brand": "default",
             "slides": [
                 {
                     "layout": "title",
@@ -53,6 +54,8 @@ class BuilderTests(unittest.TestCase):
     def test_theme_and_size_names_come_from_stylesheets(self):
         self.assertEqual(builder.THEMES, {path.stem for path in (builder.STYLE_DIR / "themes").glob("*.css")})
         self.assertEqual(builder.SIZES, {path.stem for path in (builder.STYLE_DIR / "sizes").glob("*.css")})
+        self.assertEqual(builder.BRANDS, {path.stem for path in (builder.STYLE_DIR / "brands").glob("*.css")})
+        self.assertIn("default", builder.BRANDS)
 
     def test_all_template_fields_have_examples(self):
         for template in builder.templates():
@@ -114,13 +117,47 @@ class BuilderTests(unittest.TestCase):
         examples = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
         gallery = runpy.run_path(str(ROOT / "scripts" / "gallery.py"), run_name="gallery_test")
         for template in builder.templates():
-            source = examples["source_for_template"](template, "light", "widescreen")
+            source = examples["source_for_template"](template, "light", "widescreen", "default")
             builder.render_source(source)
             for field in template["fields"]:
                 if field.get("type") == "bullets":
                     self.assertEqual(gallery["example_text"](field), " · ".join(field["example"]))
                 if field.get("required") is False:
                     self.assertIn("optional", gallery["field_details"](field))
+
+    def test_build_examples_uses_all_themes_with_widescreen_default_brand(self):
+        namespace = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
+        themes = {path.stem for path in (ROOT / "styles" / "themes").glob("*.css")}
+        expected_dirs = {f"widescreen-{theme}-default" for theme in themes}
+
+        with tempfile.TemporaryDirectory() as directory:
+            with mock.patch.dict(namespace["main"].__globals__, {"ROOT": Path(directory)}):
+                with mock.patch("builtins.print"):
+                    namespace["main"]()
+
+            output_dir = Path(directory) / "examples"
+            actual_dirs = {path.name for path in output_dir.iterdir() if path.is_dir()}
+            self.assertEqual(actual_dirs, expected_dirs)
+            self.assertTrue((output_dir / "index.html").is_file())
+
+            expected_layouts = {str(template["id"]) for template in builder.templates()}
+            for theme in themes:
+                variant_dir = output_dir / f"widescreen-{theme}-default"
+                decks = [path for path in variant_dir.glob("*.html") if path.name != "index.html"]
+                self.assertEqual({path.stem for path in decks}, expected_layouts)
+                for deck_path in decks:
+                    deck = deck_path.read_text(encoding="utf-8")
+                    self.assertIn(
+                        f'<body data-theme="{theme}" data-brand="default">',
+                        deck,
+                    )
+                    embedded = deck.split(
+                        '<script type="application/json" id="presentation-source">', 1
+                    )[1].split("</script>", 1)[0]
+                    source = json.loads(embedded)
+                    self.assertEqual(source["size"], "widescreen")
+                    self.assertEqual(source["brand"], "default")
+                    self.assertEqual(source["theme"], theme)
 
     def test_example_cleanup_preserves_only_gallery_index(self):
         namespace = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
@@ -145,6 +182,7 @@ class BuilderTests(unittest.TestCase):
                 builder.templates(),
                 "light",
                 "standard",
+                "default",
                 ROOT / "styles" / "sizes" / "standard.css",
             )
             index = (variant_dir / "index.html").read_text(encoding="utf-8")
@@ -166,8 +204,8 @@ class BuilderTests(unittest.TestCase):
                 encoding="utf-8",
             )
             variants = [
-                ("standard", "light", ROOT / "styles" / "sizes" / "standard.css"),
-                ("widescreen", "dark", ROOT / "styles" / "sizes" / "widescreen.css"),
+                ("standard", "light", "default", ROOT / "styles" / "sizes" / "standard.css"),
+                ("widescreen", "dark", "google", ROOT / "styles" / "sizes" / "widescreen.css"),
             ]
 
             namespace["build_root_index"](output_dir, variants)
@@ -175,9 +213,9 @@ class BuilderTests(unittest.TestCase):
             index = index_path.read_text(encoding="utf-8")
 
         self.assertEqual(index.count("<iframe "), 2)
-        self.assertIn('src="standard-light/title.html"', index)
-        self.assertIn('src="widescreen-dark/title.html"', index)
-        self.assertIn('href="standard-light/index.html">Show all slides</a>', index)
+        self.assertIn('src="standard-light-default/title.html"', index)
+        self.assertIn('src="widescreen-dark-google/title.html"', index)
+        self.assertIn('href="standard-light-default/index.html">Show all slides</a>', index)
         self.assertNotIn("gallery-grid", index)
         self.assertNotIn("Open title slide", index)
 
@@ -229,7 +267,7 @@ class BuilderTests(unittest.TestCase):
                 footer = next(field for field in template["fields"] if field["name"] == "footer")
                 self.assertIs(footer["required"], False)
                 self.assertEqual(footer["example"], "Department of Public Safety and Awareness and Concern")
-                source = examples["source_for_template"](template, "light", "widescreen")
+                source = examples["source_for_template"](template, "light", "widescreen", "default")
                 values = source["slides"][0]["values"]
                 values["footer"] = "Public <Safety> & Awareness"
                 self.assertIn(
@@ -269,6 +307,7 @@ class BuilderTests(unittest.TestCase):
             "title": "Custom field",
             "theme": "light",
             "size": "widescreen",
+            "brand": "default",
             "slides": [{"layout": "custom", "values": {"badge": {"label": "A & B"}}}],
         }
 
@@ -289,6 +328,7 @@ class BuilderTests(unittest.TestCase):
             "title": "Optional bullets",
             "theme": "light",
             "size": "widescreen",
+            "brand": "default",
             "slides": [{"layout": "custom", "values": {}}],
         }
 
@@ -342,7 +382,44 @@ class BuilderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "title"):
             builder.validate_source({"slides": []})
         with self.assertRaisesRegex(ValueError, "non-empty array"):
-            builder.validate_source({"title": "Empty", "slides": []})
+            builder.validate_source({"title": "Empty", "brand": "default", "slides": []})
+
+    def test_brand_is_required_and_must_match_a_stylesheet(self):
+        source = self.example_source()
+        del source["brand"]
+        with self.assertRaisesRegex(ValueError, "'brand' is required"):
+            builder.validate_source(source)
+
+        source = self.example_source()
+        source["brand"] = "missing"
+        with self.assertRaisesRegex(ValueError, "'brand' must be one of"):
+            builder.validate_source(source)
+
+    def test_generated_deck_loads_selected_brand_stylesheet(self):
+        source = self.example_source()
+        source["brand"] = "google"
+        deck = builder.render_source(source)
+        self.assertIn('data-theme="light" data-brand="google"', deck)
+        self.assertIn("--accent: #1a73e8;", deck)
+        embedded = deck.split(
+            '<script type="application/json" id="presentation-source">', 1
+        )[1].split("</script>", 1)[0]
+        self.assertEqual(json.loads(embedded)["brand"], "google")
+
+    def test_yahoo_brand_stylesheet_is_discovered_for_both_themes(self):
+        self.assertIn("yahoo", builder.BRANDS)
+        source = self.example_source()
+        source["brand"] = "yahoo"
+
+        source["theme"] = "light"
+        light_deck = builder.render_source(source)
+        self.assertIn('data-theme="light" data-brand="yahoo"', light_deck)
+        self.assertIn("--accent: #6001d2;", light_deck)
+
+        source["theme"] = "dark"
+        dark_deck = builder.render_source(source)
+        self.assertIn('data-theme="dark" data-brand="yahoo"', dark_deck)
+        self.assertIn("--accent: #a595f8;", dark_deck)
 
     def test_cli_generates_html_from_json(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -373,6 +450,7 @@ class BuilderTests(unittest.TestCase):
             image_path.write_text('<svg xmlns="http://www.w3.org/2000/svg"/>', encoding="utf-8")
             source = {
                 "title": "Image deck",
+                "brand": "default",
                 "slides": [
                     {
                         "layout": "image-text",
@@ -411,6 +489,21 @@ class BuilderTests(unittest.TestCase):
             namespace = runpy.run_path(str(ROOT / "scripts" / "extract_source.py"), run_name="extract_source_test")
             with self.assertRaisesRegex(ValueError, "No embedded presentation source"):
                 namespace["extract_source"](html_path, Path(directory))
+
+    def test_extract_source_adds_default_brand_to_legacy_decks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            html_path = root / "legacy.html"
+            html_path.write_text(
+                '<script type="application/json" id="presentation-source">'
+                '{"title":"Legacy","theme":"light","size":"widescreen","slides":[]}'
+                "</script>",
+                encoding="utf-8",
+            )
+            namespace = runpy.run_path(str(ROOT / "scripts" / "extract_source.py"), run_name="extract_source_test")
+            extracted_path = namespace["extract_source"](html_path, root / "sources")
+            recovered = json.loads(extracted_path.read_text(encoding="utf-8"))
+            self.assertEqual(recovered["brand"], "default")
 
 
 if __name__ == "__main__":

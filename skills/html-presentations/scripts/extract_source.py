@@ -25,6 +25,9 @@ def extract_source(html_path: Path, output_dir: Path) -> Path:
     source = json.loads(match.group(1))
     if not isinstance(source, dict):
         raise ValueError(f"Embedded presentation source in {html_path} must be an object")
+    # Older decks predate required brand selection; preserve their editability
+    # by upgrading them to the neutral brand when recovering their source.
+    source.setdefault("brand", "default")
 
     # The generated deck carries image bytes alongside the original editable paths.
     # Restore image fields as data URIs so the extracted JSON works without those files.
