@@ -1,0 +1,1 @@
+"""HTML graph generation package."""

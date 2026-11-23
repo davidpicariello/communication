@@ -75,7 +75,7 @@ Example source:
 
 ### Add a theme or slide size
 
-- Add a stylesheet under `skills/html-presentations/styles/themes/` or `skills/html-presentations/styles/sizes/`, respectively. The stylesheet filename stem becomes the theme or size value accepted in presentation JSON; keep shared layout rules in `skills/html-presentations/styles/base.css`.
+- Add a stylesheet under `skills/html-presentations/styles/themes/` or `skills/html-presentations/styles/sizes/`, respectively. The stylesheet filename stem becomes the theme or size value accepted in presentation JSON. Common palette, typography, and background tokens may live in the repository-root `styles/themes/<theme>.css` and are embedded automatically when present; a presentation-only theme can still provide its required variables locally. Keep shared layout rules in `skills/html-presentations/styles/base.css`.
 - Size stylesheets must define `--ratio: width / height`, which the example builder uses for preview sizing.
 
 ### Preview and verify changes

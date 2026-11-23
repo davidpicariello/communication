@@ -22,6 +22,7 @@ else:  # Support direct execution and loading this file by path.
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_DIR = ROOT / "templates"
 STYLE_DIR = ROOT / "styles"
+SHARED_THEME_DIR = ROOT.parents[1] / "styles" / "themes"
 THEMES = {path.stem for path in (STYLE_DIR / "themes").glob("*.css")}
 SIZES = {path.stem for path in (STYLE_DIR / "sizes").glob("*.css")}
 
@@ -175,7 +176,10 @@ def render_source(source: dict) -> str:
 
 
 def css_bundle(theme: str, size: str) -> str:
+    shared_theme = SHARED_THEME_DIR / f"{theme}.css"
     files = [STYLE_DIR / "base.css", STYLE_DIR / "themes" / f"{theme}.css", STYLE_DIR / "sizes" / f"{size}.css"]
+    if shared_theme.is_file():
+        files.insert(0, shared_theme)
     return "\n".join(path.read_text(encoding="utf-8") for path in files)
 
 

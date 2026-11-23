@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "type": "line",
+  "title": "Revenue by month",
+  "description": "Monthly revenue across all regions.",
+  "theme": "light",
+  "size": "wide",
+  "columns": {"x": "Month", "y": "Revenue"},
+  "duplicate_policy": "sum",
+  "sort": "ascending"
+}

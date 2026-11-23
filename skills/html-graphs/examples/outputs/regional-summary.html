@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Revenue totals and average transaction size by region.">
+  <title>Regional revenue summary</title>
+  <style>
+:root,
+body[data-theme="light"] {
+  --background: #f4f6fa;
+  --foreground: #18202e;
+  --muted: #657187;
+  --accent: #4a62d8;
+  --surface: #ffffff;
+  --rule: #dce2ed;
+  --stage-background: #101522;
+  --font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: clamp(1rem, 4vw, 3rem);
+  color: var(--foreground);
+  background: var(--background);
+  font: 16px/1.5 var(--font-family);
+}
+main { width: min(100%, var(--graph-max-width)); margin: 0 auto; }
+h1 { margin: 0 0 .25rem; line-height: 1.15; overflow-wrap: anywhere; }
+.description, .meta { color: var(--muted); }
+.graph-frame { position: relative; width: 100%; overflow-x: auto; }
+svg { display: block; width: 100%; min-width: var(--graph-min-width); height: auto; overflow: visible; }
+.grid-line { stroke: var(--graph-grid); stroke-width: 1; }
+.axis-line { stroke: var(--foreground); stroke-width: 1.25; }
+.tick-label, .axis-label { fill: var(--foreground); font: 14px system-ui, sans-serif; }
+.axis-label { font-weight: 650; }
+.graph-line { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.graph-point { fill: transparent; stroke: transparent; stroke-width: 2; cursor: pointer; }
+.graph-point:focus { outline: none; stroke: #f59e0b; stroke-width: 4; }
+.graph-point-visual { fill: var(--accent); stroke: var(--graph-point); stroke-width: 2; pointer-events: none; }
+.bar { fill: var(--accent); stroke: var(--foreground); stroke-width: .5; pointer-events: none; }
+.tooltip { position: absolute; z-index: 2; max-width: min(22rem, 90vw); padding: .5rem .7rem; border: 1px solid var(--rule); border-radius: .4rem; color: var(--foreground); background: var(--surface); box-shadow: 0 3px 14px #0003; pointer-events: none; }
+.tooltip[hidden] { display: none; }
+.data-table-wrap { margin-top: 1.5rem; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: var(--surface); }
+caption { padding: .5rem; font-weight: 650; text-align: left; }
+th, td { padding: .5rem .7rem; border: 1px solid var(--rule); text-align: left; }
+th { background: var(--surface); }
+.summary-totals { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: 1rem 0; }
+.summary-totals div { padding: .65rem .85rem; border: 1px solid var(--rule); border-radius: .5rem; background: var(--surface); }
+.summary-totals dt { color: var(--muted); font-size: .85rem; }
+.summary-totals dd { margin: 0; font-weight: 700; }
+.status { min-height: 1.5em; color: var(--muted); }
+:focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+@media (max-width: 600px) {
+  body { padding: 1rem .65rem; }
+  .tick-label, .axis-label { font-size: 11px; }
+  th, td { padding: .4rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+
+body[data-theme="light"] { --graph-grid: #dce2ed; --graph-point: #ffffff; }
+
+body[data-size="standard"] { --graph-max-width: 800px; --graph-min-width: 800px; }
+
+</style>
+</head>
+<body data-theme="light" data-size="standard">
+  <main>
+    <h1>Regional revenue summary</h1>
+    
+    <p class="description">Revenue totals and average transaction size by region.</p><dl class="summary-totals" aria-label="Headline metrics"><div><dt>All-region revenue</dt><dd>70,500</dd></div><div><dt>Missing — All-region revenue</dt><dd>0</dd></div></dl><p class="meta">Showing 2 group(s) from 6 filtered record(s).</p><div class="data-table-wrap"><table><caption>Grouped data summary</caption><thead><tr><th scope="col">Region</th><th scope="col">Total revenue</th><th scope="col">Missing — Total revenue</th><th scope="col">Average revenue</th><th scope="col">Missing — Average revenue</th><th scope="col">Records</th></tr></thead><tbody><tr><td>North</td><td>39,700</td><td>0</td><td>13,233.3</td><td>0</td><td>3</td></tr><tr><td>South</td><td>30,800</td><td>0</td><td>10,266.7</td><td>0</td><td>3</td></tr></tbody></table></div>
+    
+    
+    
+  </main>
+  <script type="application/json" id="graph-source">{"version":1,"type":"summary","title":"Regional revenue summary","description":"Revenue totals and average transaction size by region.","theme":"light","size":"standard","columns":{"group_by":["Region"]},"metrics":[{"column":"Revenue","operation":"sum","label":"Total revenue"},{"column":"Revenue","operation":"average","label":"Average revenue"},{"column":"*","operation":"count","label":"Records"}],"headline_metrics":[{"column":"Revenue","operation":"sum","label":"All-region revenue"}],"limits":{"max_bytes":100000000,"max_rows":50,"max_groups":100000},"include_other":false,"other_approved":false}</script>
+</body>
+</html>

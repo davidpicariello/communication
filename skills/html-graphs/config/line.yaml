@@ -1,0 +1,31 @@
+type: line
+name: Line graph
+input:
+  max_bytes: 100000000
+  formats: [csv, tsv, json, jsonl]
+columns:
+  x: [date, number]
+  y: [number]
+missing:
+  x: error
+  y: error
+duplicates:
+  mode: choose-sum-or-average
+  allowed: [sum, average]
+  otherwise: reject
+sort:
+  default: ascending
+dates:
+  automatic_format: ISO-8601
+display:
+  max_points: 1000
+  over_limit: require-range-or-explicit-binning
+  max_groups: 100000
+layout:
+  template: line
+  y_tick_count: 5
+  x_tick_count: 5
+  point_hit_radius: 12
+  point_radius: 5
+  line_width: 3
+  axis_labels: true

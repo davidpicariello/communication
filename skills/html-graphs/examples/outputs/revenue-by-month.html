@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Monthly revenue across all regions.">
+  <title>Revenue by month</title>
+  <style>
+:root,
+body[data-theme="light"] {
+  --background: #f4f6fa;
+  --foreground: #18202e;
+  --muted: #657187;
+  --accent: #4a62d8;
+  --surface: #ffffff;
+  --rule: #dce2ed;
+  --stage-background: #101522;
+  --font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: clamp(1rem, 4vw, 3rem);
+  color: var(--foreground);
+  background: var(--background);
+  font: 16px/1.5 var(--font-family);
+}
+main { width: min(100%, var(--graph-max-width)); margin: 0 auto; }
+h1 { margin: 0 0 .25rem; line-height: 1.15; overflow-wrap: anywhere; }
+.description, .meta { color: var(--muted); }
+.graph-frame { position: relative; width: 100%; overflow-x: auto; }
+svg { display: block; width: 100%; min-width: var(--graph-min-width); height: auto; overflow: visible; }
+.grid-line { stroke: var(--graph-grid); stroke-width: 1; }
+.axis-line { stroke: var(--foreground); stroke-width: 1.25; }
+.tick-label, .axis-label { fill: var(--foreground); font: 14px system-ui, sans-serif; }
+.axis-label { font-weight: 650; }
+.graph-line { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.graph-point { fill: transparent; stroke: transparent; stroke-width: 2; cursor: pointer; }
+.graph-point:focus { outline: none; stroke: #f59e0b; stroke-width: 4; }
+.graph-point-visual { fill: var(--accent); stroke: var(--graph-point); stroke-width: 2; pointer-events: none; }
+.bar { fill: var(--accent); stroke: var(--foreground); stroke-width: .5; pointer-events: none; }
+.tooltip { position: absolute; z-index: 2; max-width: min(22rem, 90vw); padding: .5rem .7rem; border: 1px solid var(--rule); border-radius: .4rem; color: var(--foreground); background: var(--surface); box-shadow: 0 3px 14px #0003; pointer-events: none; }
+.tooltip[hidden] { display: none; }
+.data-table-wrap { margin-top: 1.5rem; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: var(--surface); }
+caption { padding: .5rem; font-weight: 650; text-align: left; }
+th, td { padding: .5rem .7rem; border: 1px solid var(--rule); text-align: left; }
+th { background: var(--surface); }
+.summary-totals { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: 1rem 0; }
+.summary-totals div { padding: .65rem .85rem; border: 1px solid var(--rule); border-radius: .5rem; background: var(--surface); }
+.summary-totals dt { color: var(--muted); font-size: .85rem; }
+.summary-totals dd { margin: 0; font-weight: 700; }
+.status { min-height: 1.5em; color: var(--muted); }
+:focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+@media (max-width: 600px) {
+  body { padding: 1rem .65rem; }
+  .tick-label, .axis-label { font-size: 11px; }
+  th, td { padding: .4rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+
+body[data-theme="light"] { --graph-grid: #dce2ed; --graph-point: #ffffff; }
+
+body[data-size="wide"] { --graph-max-width: 1200px; --graph-min-width: 1200px; }
+
+</style>
+</head>
+<body data-theme="light" data-size="wide">
+  <main>
+    <h1>Revenue by month</h1>
+    <p class="description">Monthly revenue across all regions.</p>
+    <div class="graph-frame"><svg viewBox="0 0 1200 600" role="group" aria-labelledby="svg-title svg-desc" id="graph-svg"><title id="svg-title">Revenue by month</title><desc id="svg-desc">Monthly revenue across all regions.</desc><line class="grid-line" x1="96" y1="504.00" x2="1158" y2="504.00"/><text class="tick-label" x="86" y="509.00" text-anchor="end">21,272</text><line class="grid-line" x1="96" y1="397.50" x2="1158" y2="397.50"/><text class="tick-label" x="86" y="402.50" text-anchor="end">22,336</text><line class="grid-line" x1="96" y1="291.00" x2="1158" y2="291.00"/><text class="tick-label" x="86" y="296.00" text-anchor="end">23,400</text><line class="grid-line" x1="96" y1="184.50" x2="1158" y2="184.50"/><text class="tick-label" x="86" y="189.50" text-anchor="end">24,464</text><line class="grid-line" x1="96" y1="78.00" x2="1158" y2="78.00"/><text class="tick-label" x="86" y="83.00" text-anchor="end">25,528</text><line class="axis-line" x1="96" y1="504" x2="1158" y2="504"/><line class="axis-line" x1="96" y1="78" x2="96" y2="504"/><text class="tick-label" x="96.00" y="528" text-anchor="middle">2026-01-01</text><text class="tick-label" x="654.00" y="528" text-anchor="middle">2026-02-01</text><text class="tick-label" x="1158.00" y="528" text-anchor="middle">2026-03-01</text><path class="graph-line" style="stroke-width:3" d="M96.00,481.18 L654.00,260.97 L1158.00,100.82" aria-hidden="true"/><circle class="graph-point" data-index="0" tabindex="0" role="button" aria-controls="tooltip" aria-label="2026-01-01: 21,500" data-tooltip="2026-01-01: 21,500" cx="96.00" cy="481.18" r="12"><title>2026-01-01: 21,500</title></circle><circle class="graph-point-visual" aria-hidden="true" cx="96.00" cy="481.18" r="5"/><circle class="graph-point" data-index="1" tabindex="-1" role="button" aria-controls="tooltip" aria-label="2026-02-01: 23,700" data-tooltip="2026-02-01: 23,700" cx="654.00" cy="260.97" r="12"><title>2026-02-01: 23,700</title></circle><circle class="graph-point-visual" aria-hidden="true" cx="654.00" cy="260.97" r="5"/><circle class="graph-point" data-index="2" tabindex="-1" role="button" aria-controls="tooltip" aria-label="2026-03-01: 25,300" data-tooltip="2026-03-01: 25,300" cx="1158.00" cy="100.82" r="12"><title>2026-03-01: 25,300</title></circle><circle class="graph-point-visual" aria-hidden="true" cx="1158.00" cy="100.82" r="5"/><text class="axis-label" x="627.0" y="582" text-anchor="middle">Month</text><text class="axis-label" transform="translate(22 291.0) rotate(-90)" text-anchor="middle">Revenue</text></svg><div class="tooltip" id="tooltip" role="status" hidden></div></div>
+    <div class="data-table-wrap"><table><caption>Displayed line graph values</caption><thead><tr><th scope="col">Month</th><th scope="col">Revenue</th></tr></thead><tbody><tr><td>2026-01-01</td><td>21,500</td></tr><tr><td>2026-02-01</td><td>23,700</td></tr><tr><td>2026-03-01</td><td>25,300</td></tr></tbody></table></div>
+    <p class="meta">Showing 3 point(s) from 6 filtered record(s). Repeated x-values use sum aggregation.</p>
+    <p class="status" id="graph-status" aria-live="polite"></p><script>(() => {
+  const svg = document.getElementById('graph-svg');
+  if (!svg) return;
+  const points = [...svg.querySelectorAll('[data-tooltip]')];
+  const tip = document.getElementById('tooltip');
+  const status = document.getElementById('graph-status');
+  let active = null;
+  function show(point) {
+    if (!point) return;
+    active = point;
+    tip.textContent = point.dataset.tooltip;
+    tip.hidden = false;
+    const bounds = point.getBoundingClientRect();
+    const parent = svg.parentElement.getBoundingClientRect();
+    tip.style.left = `${Math.max(0, bounds.left - parent.left)}px`;
+    tip.style.top = `${Math.max(0, bounds.top - parent.top - tip.offsetHeight - 8)}px`;
+    status.textContent = point.dataset.tooltip;
+  }
+  function hide() { tip.hidden = true; active = null; status.textContent = ''; }
+  points.forEach((point) => {
+    point.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') show(point); });
+    point.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch' && document.activeElement !== point) hide(); });
+    point.addEventListener('focus', () => show(point));
+    point.addEventListener('blur', hide);
+    point.addEventListener('click', (event) => { event.stopPropagation(); setTabStop(point); point.focus(); show(point); });
+    point.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); show(point); return; }
+      const index = points.indexOf(point);
+      let next = null;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = points[(index + 1) % points.length];
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = points[(index - 1 + points.length) % points.length];
+      if (event.key === 'Home') next = points[0];
+      if (event.key === 'End') next = points[points.length - 1];
+      if (next) { event.preventDefault(); moveFocus(next); }
+    });
+  });
+  function setTabStop(target) { points.forEach((point) => { point.tabIndex = point === target ? 0 : -1; }); }
+  function moveFocus(target) { setTabStop(target); target.focus(); }
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') hide(); });
+  document.addEventListener('pointerdown', (event) => { if (!svg.contains(event.target) && !tip.contains(event.target)) hide(); });
+  window.addEventListener('resize', hide);
+})();</script>
+  </main>
+  <script type="application/json" id="graph-source">{"version":1,"type":"line","title":"Revenue by month","description":"Monthly revenue across all regions.","theme":"light","size":"wide","columns":{"x":"Month","y":"Revenue"},"duplicate_policy":"sum","sort":"ascending","limits":{"max_bytes":100000000,"max_points":1000,"max_groups":100000}}</script>
+</body>
+</html>

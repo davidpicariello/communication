@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "type": "summary",
+  "title": "Regional revenue summary",
+  "description": "Revenue totals and average transaction size by region.",
+  "theme": "light",
+  "size": "standard",
+  "columns": {"group_by": ["Region"]},
+  "metrics": [
+    {"column": "Revenue", "operation": "sum", "label": "Total revenue"},
+    {"column": "Revenue", "operation": "average", "label": "Average revenue"},
+    {"column": "*", "operation": "count", "label": "Records"}
+  ],
+  "headline_metrics": [
+    {"column": "Revenue", "operation": "sum", "label": "All-region revenue"}
+  ]
+}

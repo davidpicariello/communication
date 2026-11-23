@@ -34,7 +34,7 @@ Create a JSON source file containing a title, optional theme and size, and slide
 }
 ```
 
-From the repository root, generate the deck with `python3 skills/html-presentations/scripts/create.py presentation.json -o presentation.html`. Layout names and fields are listed in `skills/html-presentations/examples/index.html`. Bullet fields take arrays of strings; image fields take local image paths relative to the repository root, which are embedded into the finished deck. Shared image assets live in the root `assets/` directory.
+From the repository root, generate the deck with `python3 skills/html-presentations/scripts/create.py presentation.json -o presentation.html`. Layout names and fields are listed in `skills/html-presentations/examples/index.html`. Bullet fields take arrays of strings; image fields take local image paths relative to the repository root, which are embedded into the finished deck. Shared theme tokens live in the root `styles/themes/`; shared image assets live in the root `assets/` directory.
 
 ### Making edits
 
@@ -71,7 +71,8 @@ The generated decks are saved in `skills/html-presentations/examples/<size>-<the
 - `skills/html-presentations/templates/` — one YAML file per slide layout, with metadata and a multiline HTML `body`.
 - `skills/html-presentations/examples/` — generated layout gallery and sample decks grouped by size and theme.
 - `assets/` — shared repository-level source images used by template examples and other skills.
-- `skills/html-presentations/styles/` — shared CSS, themes, and slide sizes.
+- `styles/themes/` — suite-wide light/dark color, typography, and background tokens embedded in generated pages.
+- `skills/html-presentations/styles/` — presentation CSS, theme identities, and slide sizes.
 - `skills/html-presentations/scripts/create.py` — JSON-driven deck generator.
 - `skills/html-presentations/scripts/field_types/` — validation and rendering handlers for each field type.
 - `skills/html-presentations/scripts/extract_source.py` — extracts embedded source JSON to a random filename for editing.

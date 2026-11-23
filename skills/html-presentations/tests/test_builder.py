@@ -54,6 +54,28 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual(builder.THEMES, {path.stem for path in (builder.STYLE_DIR / "themes").glob("*.css")})
         self.assertEqual(builder.SIZES, {path.stem for path in (builder.STYLE_DIR / "sizes").glob("*.css")})
 
+    def test_generated_css_uses_suite_shared_theme_tokens(self):
+        for theme in builder.THEMES:
+            css = builder.css_bundle(theme, "standard")
+            self.assertIn(f'body[data-theme="{theme}"]', css)
+            self.assertIn("--font-family:", css)
+            self.assertIn("--background:", css)
+
+    def test_presentation_only_theme_does_not_require_shared_theme_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            style_dir = Path(directory) / "styles"
+            (style_dir / "themes").mkdir(parents=True)
+            (style_dir / "sizes").mkdir()
+            (style_dir / "base.css").write_text((ROOT / "styles" / "base.css").read_text(encoding="utf-8"), encoding="utf-8")
+            (style_dir / "themes" / "custom.css").write_text(
+                'body[data-theme="custom"] { --background: #fff; --foreground: #111; --muted: #555; --accent: #2244aa; --surface: #eee; --rule: #ccc; }',
+                encoding="utf-8",
+            )
+            (style_dir / "sizes" / "standard.css").write_text("body { --ratio: 1; }", encoding="utf-8")
+            with mock.patch.object(builder, "STYLE_DIR", style_dir), mock.patch.object(builder, "SHARED_THEME_DIR", Path(directory) / "no-shared-themes"):
+                css = builder.css_bundle("custom", "standard")
+        self.assertIn('--background: #fff', css)
+
     def test_all_template_fields_have_examples(self):
         for template in builder.templates():
             for field in template["fields"]:

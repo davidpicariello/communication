@@ -1,0 +1,1 @@
+body[data-size="wide"] { --graph-max-width: {{width}}px; --graph-min-width: {{width}}px; }

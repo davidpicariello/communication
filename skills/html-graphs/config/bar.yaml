@@ -1,0 +1,25 @@
+type: bar
+name: Bar graph
+input:
+  max_bytes: 100000000
+  formats: [csv, tsv, json, jsonl]
+columns:
+  category: [category, date, number]
+  value: [number]
+missing:
+  category: display-as-blank
+  value: error
+duplicates:
+  mode: choose-sum-or-average
+  allowed: [sum, average]
+  otherwise: reject
+display:
+  max_categories: 30
+  max_groups: 100000
+  top_n_other_requires_approval: true
+layout:
+  template: bar
+  zero_baseline: true
+  bar_fraction: 0.68
+  minimum_hit_height: 24
+  axis_labels: true

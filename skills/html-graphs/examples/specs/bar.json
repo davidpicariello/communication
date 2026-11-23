@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "type": "bar",
+  "title": "Revenue by region",
+  "description": "Total revenue for each region.",
+  "theme": "light",
+  "size": "standard",
+  "columns": {"category": "Region", "value": "Revenue"},
+  "duplicate_policy": "sum"
+}

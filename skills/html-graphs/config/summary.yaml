@@ -1,0 +1,22 @@
+type: summary
+name: Data summary
+input:
+  max_bytes: 100000000
+  formats: [csv, tsv, json, jsonl]
+columns:
+  group_by: [category, date, number]
+  metrics: [number]
+missing:
+  group_by: display-as-blank
+  numeric_aggregates: skip-and-report-count
+  empty_aggregate: display-as-blank
+display:
+  max_rows: 50
+  max_groups: 100000
+  top_n_other_requires_approval: true
+metrics:
+  allowed: [count, sum, average, minimum, maximum]
+layout:
+  template: summary
+  group_columns_first: true
+  headline_metrics: true
