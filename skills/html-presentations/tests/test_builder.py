@@ -1,4 +1,5 @@
 import json
+import re
 import runpy
 import sys
 import tempfile
@@ -84,7 +85,8 @@ class BuilderTests(unittest.TestCase):
         subtitle = next(field for field in template["fields"] if field["name"] == "subtitle")
         self.assertIs(subtitle["required"], False)
         self.assertIsInstance(subtitle["max_chars"], int)
-        self.assertIn('<div class="title-slide">\n  <p', template["body"])
+        self.assertIn('<div class="title-slide" data-fit-group="hero"', template["body"])
+        self.assertIn('data-fit-field="title" data-fit-min="34"', template["body"])
         self.assertFalse(list((ROOT / "templates").glob("*.html")))
 
     def test_yaml_loader_rejects_unsafe_tags_and_invalid_templates(self):
@@ -271,11 +273,16 @@ class BuilderTests(unittest.TestCase):
                 values = source["slides"][0]["values"]
                 values["footer"] = "Public <Safety> & Awareness"
                 self.assertIn(
-                    '<footer class="slide-footer">Public &lt;Safety&gt; &amp; Awareness</footer>',
+                    '<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer" '
+                    'data-fit-field="footer" data-fit-min="11">Public &lt;Safety&gt; &amp; Awareness</footer>',
                     builder.render_source(source),
                 )
                 del values["footer"]
-                self.assertIn('<footer class="slide-footer"></footer>', builder.render_source(source))
+                self.assertIn(
+                    '<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer" '
+                    'data-fit-field="footer" data-fit-min="11"></footer>',
+                    builder.render_source(source),
+                )
 
     def test_validation_rejects_unknown_fields_and_invalid_bullets(self):
         source = self.example_source()
@@ -365,18 +372,49 @@ class BuilderTests(unittest.TestCase):
         ):
             builder.render_source(source)
 
-    def test_generated_deck_uses_fixed_font_sizes_without_runtime_overflow_checks(self):
+    def test_every_layout_declares_measurable_fit_regions(self):
+        for template in builder.templates():
+            values = {}
+            for field in template["fields"]:
+                field_type = field.get("type")
+                if field_type == "image":
+                    values[field["name"]] = field["example"]
+                elif field_type == "bullets":
+                    values[field["name"]] = field["example"]
+                else:
+                    values[field["name"]] = field["example"]
+
+            rendered = builder.render_slide(template, values)
+            with self.subTest(layout=template["id"]):
+                fields = re.findall(r'data-fit-field="[^"]+"', rendered)
+                minimums = re.findall(
+                    r'data-fit-field="[^"]+" data-fit-min="\d+(?:\.\d+)?"',
+                    rendered,
+                )
+                boundaries = set(re.findall(r'data-fit-boundary="([^"]+)"', rendered))
+                self.assertIn("data-fit-group=", rendered)
+                self.assertIn("data-fit-boundary=", rendered)
+                self.assertIn("data-fit-field=", rendered)
+                self.assertEqual(len(fields), len(minimums))
+                self.assertTrue(boundaries.issubset({"slide-content", "card", "image-copy", "footer"}))
+
+    def test_generated_deck_includes_bounded_browser_overflow_checks(self):
         deck = builder.render_source(self.example_source())
-        self.assertNotIn("data-fit", deck)
-        self.assertNotIn("data-max-size", deck)
-        self.assertNotIn("data-min-size", deck)
-        self.assertNotIn("fitText", deck)
-        self.assertNotIn("failRender", deck)
-        self.assertNotIn("render-error", deck)
+        self.assertIn("data-fit-group=", deck)
+        self.assertIn("data-fit-min=", deck)
+        self.assertIn("function fitRecord(record)", deck)
+        self.assertIn("function groupFailures(record)", deck)
+        self.assertIn("node.scrollHeight > node.clientHeight", deck)
+        self.assertIn("item ${itemIndex}", deck)
+        self.assertIn("document.fonts?.ready", deck)
+        self.assertIn("image.decode()", deck)
+        self.assertIn('window.addEventListener("resize"', deck)
+        self.assertIn('<aside id="fit-warning" class="fit-warning" role="alert"', deck)
+        self.assertIn("Shorten the content or split it across slides.", deck)
         self.assertIn('id="slide-picker"', deck)
         self.assertIn("const choices = slides.map", deck)
-        self.assertIn("if (event.target.closest('button')) return;", deck)
-        self.assertIn("addEventListener('keydown'", deck)
+        self.assertIn('if (event.target.closest("button")) return;', deck)
+        self.assertIn('counter.addEventListener("keydown"', deck)
 
     def test_source_requires_title_and_slides(self):
         with self.assertRaisesRegex(ValueError, "title"):

@@ -33,10 +33,10 @@ fields:
     max_chars: 160
 body: |
   <div class="content-slide">
-    <h2>{{title}}</h2>
+    <h2 data-fit-group="heading" data-fit-boundary="slide-content" data-fit-field="title" data-fit-min="30">{{title}}</h2>
     <div class="image-text">
-      <img src="{{image}}" alt="{{alt}}">
-      <p>{{content}}</p>
+      <img src="{{image}}" alt="{{alt}}" data-fit-image-field="image">
+      <p data-fit-group="copy" data-fit-boundary="image-copy" data-fit-field="content" data-fit-min="16">{{content}}</p>
     </div>
   </div>
-  <footer class="slide-footer">{{footer}}</footer>
+  <footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer" data-fit-field="footer" data-fit-min="11">{{footer}}</footer>

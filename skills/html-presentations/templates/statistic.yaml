@@ -26,9 +26,9 @@ fields:
     example: Department of Public Safety and Awareness and Concern
     max_chars: 160
 body: |
-  <div class="statistic-slide">
-    <p class="statistic-value">{{value}}</p>
-    <p class="statistic-description">{{description}}</p>
-    <p class="attribution">{{source}}</p>
+  <div class="statistic-slide" data-fit-group="statistic" data-fit-boundary="slide-content">
+    <p class="statistic-value" data-fit-field="value" data-fit-min="40">{{value}}</p>
+    <p class="statistic-description" data-fit-field="description" data-fit-min="18">{{description}}</p>
+    <p class="attribution" data-fit-field="source" data-fit-min="14">{{source}}</p>
   </div>
-  <footer class="slide-footer">{{footer}}</footer>
+  <footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer" data-fit-field="footer" data-fit-min="11">{{footer}}</footer>

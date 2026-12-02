@@ -20,9 +20,9 @@ fields:
     example: Department of Public Safety and Awareness and Concern
     max_chars: 160
 body: |
-  <div class="section-slide">
-    <p class="eyebrow">Next section</p>
-    <h1>{{title}}</h1>
-    <p class="subtitle">{{subtitle}}</p>
+  <div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+    <p class="eyebrow" data-fit-field="section label" data-fit-min="12">Next section</p>
+    <h1 data-fit-field="title" data-fit-min="34">{{title}}</h1>
+    <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">{{subtitle}}</p>
   </div>
-  <footer class="slide-footer">{{footer}}</footer>
+  <footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer" data-fit-field="footer" data-fit-min="11">{{footer}}</footer>

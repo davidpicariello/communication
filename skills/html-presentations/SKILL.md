@@ -54,8 +54,8 @@ Example source:
 - Fields with type `bullets` take arrays of strings, one item per bullet.
 - Fields with type `image` take local image file paths, normally relative to the repository root. Shared image assets live in the repository-level `assets/` directory. Images are embedded so the output remains portable and offline.
 - Text is escaped before insertion into HTML. Do not enter HTML markup expecting it to be interpreted.
-- Keep slide content brief. Text is automatically reduced to fit, but very dense slides may still be hard to read.
-- Exceeding a template field limit fails deck generation. At runtime, a deck also stops with a visible error if fitted content still overflows at its minimum font size.
+- Keep slide content brief. Generated decks measure declared fit regions in the browser after fonts and images load, then reduce their text toward per-field minimum font sizes when needed. Measurements use actual rendered geometry; wrapped lines and CSS spacing contribute to list height. This is independent of the template's hard character and item limits.
+- If content still exceeds its fit region at the minimum font size, the deck displays an accessible warning naming the slide, layout, and field (and the affected list item when identifiable). Broken or out-of-bounds images are also reported. Fit checks run on initial load and viewport resize.
 
 ## Presentation controls and styling
 
@@ -69,6 +69,7 @@ Example source:
 
 - Add one `.yaml` file to `skills/html-presentations/templates/`. Its filename without the `.yaml` extension is the layout ID used in presentation JSON.
 - Follow an existing template's structure: `name`, `description`, a `fields` list, and a multiline HTML `body: |` block. Fields specify `name`, `label`, `type`, a boolean `required`, and an `example` value. String fields use `max_chars`; bullet fields use `max_items` and `max_item_chars`. Bullet examples are native YAML lists of strings.
+- Mark each layout's fit container with `data-fit-group` and a supported `data-fit-boundary` (`slide-content`, `card`, `image-copy`, or `footer`). Mark visible text fields with `data-fit-field` and a safe `data-fit-min` font size in pixels. Use the closest existing layout as a model so each group matches its actual constrained region; do not estimate wrapping from character counts or bullet counts.
 - Supported field types are `heading`, `text`, `bullets`, and `image`. Use `{{field_name}}` placeholders in the body. The builder escapes text and bullet values and embeds image files; keep template markup static rather than expecting user-provided HTML to be interpreted.
 - Templates are YAML data loaded with `yaml.safe_load()`, not executable Python.
 - To add a field type, subclass `FieldType` in its own module under `skills/html-presentations/scripts/field_types/`, then import it and register an instance in `skills/html-presentations/scripts/field_types/__init__.py` with `register_field_type()`. Keep its value validation, optional-field default, and rendering together in the handler; add tests for the new behavior. Update example handling as needed in `skills/html-presentations/scripts/gallery.py` and `skills/html-presentations/scripts/build_examples.py`.

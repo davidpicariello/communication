@@ -20,8 +20,8 @@ fields:
     example: Department of Public Safety and Awareness and Concern
     max_chars: 160
 body: |
-  <div class="quote-slide">
-    <blockquote>“{{quote}}”</blockquote>
-    <p class="attribution">{{attribution}}</p>
+  <div class="quote-slide" data-fit-group="quote" data-fit-boundary="slide-content">
+    <blockquote data-fit-field="quote" data-fit-min="28">“{{quote}}”</blockquote>
+    <p class="attribution" data-fit-field="attribution" data-fit-min="14">{{attribution}}</p>
   </div>
-  <footer class="slide-footer">{{footer}}</footer>
+  <footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer" data-fit-field="footer" data-fit-min="11">{{footer}}</footer>

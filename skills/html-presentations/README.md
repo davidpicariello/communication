@@ -41,7 +41,7 @@ From the repository root, generate the deck with `python3 skills/html-presentati
 
 The generated HTML embeds the source JSON and image data in a non-executable `application/json` script element so decks can be edited and regenerated later. Keep the JSON source while you're editing and regenerating the deck. Delete the temporary JSON after editing is complete and you've confirmed the HTML; the embedded source can be recovered later with `skills/html-presentations/scripts/extract_source.py` if you need to revise the deck again.
 
-Template field limits are hard validation checks: the builder rejects strings over `max_chars`, or bullet lists over `max_items` / `max_item_chars`. At runtime, the deck also stops with a visible error if content still overflows after shrinking to its minimum font size. The layout gallery shows each field's limits.
+Template field limits are hard input checks: the builder rejects strings over `max_chars`, or bullet lists over `max_items` / `max_item_chars`. Separately, generated decks wait for fonts and images, measure each declared fit region in the browser, and reduce its text toward per-field minimum font sizes when needed. Measurements use the actual rendered dimensions, so wrapped lines and list spacing count toward a list's height; character and item limits are not treated as fit predictions. Any remaining text or image overflow appears in an accessible warning that identifies the slide, layout, and field. Fitting is recalculated when the viewport is resized. The layout gallery shows the input limits.
 
 To restore the embedded JSON for later edits, run `python3 skills/html-presentations/scripts/extract_source.py presentation.html`. The script prints the path to the randomly named JSON file it creates. It restores embedded images as data URIs, so regenerating the deck does not require the original image files. Edit the file and regenerate the presentation with `skills/html-presentations/scripts/create.py`; delete the extracted temporary JSON after editing is complete and you've confirmed the updated HTML.
 
@@ -66,6 +66,10 @@ python3 skills/html-presentations/scripts/build_examples.py
 ```
 
 The generated decks are saved in `skills/html-presentations/examples/widescreen-<theme>-default/` folders. Themes are discovered from the CSS files in `skills/html-presentations/styles/themes/`; the size and brand are fixed to `widescreen` and `default`. Each folder contains an `index.html` with scaled iframe previews plus one deck per template, named by its layout ID. The root `skills/html-presentations/examples/index.html` shows a scaled preview of each variant's title slide and links to that folder's “Show all slides” index.
+
+## Tests
+
+Run the builder tests from the repository root with `python3 -m unittest discover -s skills/html-presentations/tests -v`. The wrapped-text fitting regression also runs in headless Chromium when `chromium`, `chromium-browser`, or `google-chrome` is available; it is skipped otherwise.
 
 ## Project structure
 

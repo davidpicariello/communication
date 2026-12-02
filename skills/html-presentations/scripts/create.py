@@ -193,6 +193,315 @@ def css_bundle(theme: str, size: str, brand: str) -> str:
     return "\n".join(path.read_text(encoding="utf-8") for path in files)
 
 
+def browser_runtime() -> str:
+    """Return the self-contained navigation, text-fitting, and overflow script."""
+    return r'''(() => {
+  const slides = [...document.querySelectorAll(".slide")];
+  let current = 0;
+  const counter = document.getElementById("counter");
+  const controls = document.querySelector(".controls");
+  const picker = document.getElementById("slide-picker");
+  const warning = document.getElementById("fit-warning");
+  const tolerance = 1.5;
+  let fitRecords = null;
+  let resizeFrame = 0;
+
+  const choices = slides.map((slide, index) => {
+    const heading = slide.querySelector("h1, h2, h3, blockquote, .statistic-value");
+    const label = heading?.textContent.trim().replace(/\s+/g, " ").slice(0, 80) || `Slide ${index + 1}`;
+    const choice = document.createElement("button");
+    choice.type = "button";
+    choice.className = "slide-choice";
+    choice.textContent = `${index + 1}. ${label}`;
+    choice.setAttribute("aria-label", `Go to slide ${index + 1}: ${label}`);
+    choice.addEventListener("click", () => {
+      show(index);
+      setPickerOpen(false);
+    });
+    picker.append(choice);
+    return choice;
+  });
+
+  function setPickerOpen(open) {
+    picker.hidden = !open;
+    counter.setAttribute("aria-expanded", String(open));
+  }
+
+  function show(index) {
+    current = Math.max(0, Math.min(index, slides.length - 1));
+    slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
+    choices.forEach((choice, i) => choice.setAttribute("aria-current", String(i === current)));
+    counter.textContent = `${current + 1} / ${slides.length}`;
+  }
+
+  function pixels(value) {
+    const parsed = Number.parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function fitTargets(group) {
+    const targets = [];
+    if (group.matches("[data-fit-field]")) targets.push(group);
+    targets.push(...group.querySelectorAll("[data-fit-field]"));
+    return targets.filter((node) => node.textContent.trim().length > 0);
+  }
+
+  function collectFitRecords() {
+    return slides.flatMap((slide, slideIndex) => {
+      const groups = [...slide.querySelectorAll("[data-fit-group]")];
+      if (slide.matches("[data-fit-group]")) groups.unshift(slide);
+      return groups.map((group) => {
+        const targets = fitTargets(group).map((node) => {
+          const base = pixels(getComputedStyle(node).fontSize);
+          const requestedMinimum = pixels(node.dataset.fitMin || String(base));
+          const minimum = Math.min(base, requestedMinimum || base);
+          return { node, base, minimum };
+        }).filter((target) => target.base > 0);
+        return {
+          slide,
+          slideIndex,
+          group,
+          boundary: group.dataset.fitBoundary || "slide-content",
+          targets,
+        };
+      }).filter((record) => record.targets.length > 0);
+    });
+  }
+
+  function paddedBounds(element) {
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const left = rect.left + pixels(style.borderLeftWidth) + pixels(style.paddingLeft);
+    const right = rect.right - pixels(style.borderRightWidth) - pixels(style.paddingRight);
+    const top = rect.top + pixels(style.borderTopWidth) + pixels(style.paddingTop);
+    const bottom = rect.bottom - pixels(style.borderBottomWidth) - pixels(style.paddingBottom);
+    return { left, right, top, bottom };
+  }
+
+  function slideContentBounds(slide) {
+    const bounds = paddedBounds(slide);
+    const footer = slide.querySelector(".slide-footer");
+    if (footer && footer.textContent.trim() && getComputedStyle(footer).display !== "none") {
+      const gap = Math.max(8, slide.getBoundingClientRect().height * 0.012);
+      bounds.bottom = Math.min(bounds.bottom, footer.getBoundingClientRect().top - gap);
+    }
+    return bounds;
+  }
+
+  function boundsFor(record) {
+    const { slide, group, boundary, targets } = record;
+    if (boundary === "card") return paddedBounds(group);
+    if (boundary === "image-copy") {
+      const target = targets[0]?.node;
+      const parent = group.matches(".image-text") ? group : group.closest(".image-text");
+      if (!target || !parent) return slideContentBounds(slide);
+      const targetRect = target.getBoundingClientRect();
+      const parentBounds = paddedBounds(parent);
+      return {
+        left: targetRect.left,
+        right: targetRect.right,
+        top: parentBounds.top,
+        bottom: parentBounds.bottom,
+      };
+    }
+    if (boundary === "footer") {
+      const bounds = paddedBounds(slide);
+      bounds.bottom = group.getBoundingClientRect().bottom;
+      return bounds;
+    }
+    return slideContentBounds(slide);
+  }
+
+  function contentBounds(node) {
+    const rect = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    const bounds = {
+      left: rect.left - pixels(style.marginLeft),
+      right: rect.right + pixels(style.marginRight),
+      top: rect.top - pixels(style.marginTop),
+      bottom: rect.bottom + pixels(style.marginBottom),
+    };
+    if (node.scrollWidth > node.clientWidth + tolerance) {
+      bounds.right = Math.max(bounds.right, rect.left + node.clientLeft + node.scrollWidth);
+    }
+    if (node.scrollHeight > node.clientHeight + tolerance) {
+      bounds.bottom = Math.max(bounds.bottom, rect.top + node.clientTop + node.scrollHeight);
+    }
+    return bounds;
+  }
+
+  function overflows(bounds, region) {
+    return bounds.left < region.left - tolerance
+      || bounds.right > region.right + tolerance
+      || bounds.top < region.top - tolerance
+      || bounds.bottom > region.bottom + tolerance;
+  }
+
+  function groupFailures(record) {
+    const region = boundsFor(record);
+    return record.targets
+      .map((target) => ({ ...target, bounds: contentBounds(target.node) }))
+      .filter((target) => overflows(target.bounds, region));
+  }
+
+  function applyScale(record, scale) {
+    for (const target of record.targets) {
+      const size = Math.max(target.minimum, target.base * scale);
+      target.node.style.fontSize = `${size}px`;
+    }
+  }
+
+  function fitRecord(record) {
+    applyScale(record, 1);
+    if (groupFailures(record).length === 0) return null;
+
+    applyScale(record, 0);
+    if (groupFailures(record).length > 0) return overflowReport(record);
+
+    let fitting = 0;
+    let overflowing = 1;
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const middle = (fitting + overflowing) / 2;
+      applyScale(record, middle);
+      if (groupFailures(record).length === 0) fitting = middle;
+      else overflowing = middle;
+    }
+    applyScale(record, fitting);
+    return null;
+  }
+
+  function overflowReport(record) {
+    const failures = groupFailures(record);
+    const fields = new Set();
+    let excess = 0;
+    let minimumSize = Infinity;
+    const region = boundsFor(record);
+
+    for (const failure of failures) {
+      const field = failure.node.dataset.fitField || "text";
+      const listItems = ["UL", "OL"].includes(failure.node.tagName)
+        ? [...failure.node.children].filter((item) => overflows(contentBounds(item), region))
+        : [];
+      if (listItems.length > 0) {
+        listItems.forEach((item) => {
+          const itemIndex = [...failure.node.children].indexOf(item) + 1;
+          fields.add(`${field}, item ${itemIndex}`);
+        });
+      } else {
+        fields.add(field);
+      }
+      excess = Math.max(
+        excess,
+        region.left - failure.bounds.left,
+        failure.bounds.right - region.right,
+        region.top - failure.bounds.top,
+        failure.bounds.bottom - region.bottom,
+        0,
+      );
+      minimumSize = Math.min(minimumSize, failure.minimum);
+    }
+
+    const layout = record.slide.className.split(/\s+/)
+      .find((className) => className.startsWith("layout-"))?.slice(7) || "unknown layout";
+    const fieldList = [...fields].slice(0, 5).join(", ");
+    const more = fields.size > 5 ? `, and ${fields.size - 5} more` : "";
+    return `Slide ${record.slideIndex + 1} (${layout}) — ${fieldList}${more}: exceeds its fit area by about ${Math.ceil(excess)} px at the minimum font size (${Math.floor(minimumSize)} px). Shorten the content or split it across slides.`;
+  }
+
+  function imageReports(slide, slideIndex) {
+    const layout = slide.className.split(/\s+/)
+      .find((className) => className.startsWith("layout-"))?.slice(7) || "unknown layout";
+    const reports = [];
+    for (const image of slide.querySelectorAll("img")) {
+      const field = image.dataset.fitImageField || "image";
+      if (!image.complete || image.naturalWidth === 0) {
+        reports.push(`Slide ${slideIndex + 1} (${layout}) — ${field}: image failed to load.`);
+        continue;
+      }
+      const region = image.closest(".image-text");
+      if (region && overflows(contentBounds(image), paddedBounds(region))) {
+        reports.push(`Slide ${slideIndex + 1} (${layout}) — ${field}: rendered image exceeds its image area.`);
+      }
+    }
+    return reports;
+  }
+
+  function displayWarnings(reports) {
+    warning.replaceChildren();
+    warning.hidden = reports.length === 0;
+    if (reports.length === 0) return;
+
+    const heading = document.createElement("strong");
+    heading.textContent = "Some slide content still overflows:";
+    const list = document.createElement("ul");
+    for (const report of reports) {
+      const item = document.createElement("li");
+      item.textContent = report;
+      list.append(item);
+    }
+    warning.append(heading, list);
+  }
+
+  function fitAllSlides() {
+    if (!fitRecords) fitRecords = collectFitRecords();
+    const reports = [];
+    for (const slide of slides) {
+      const wasActive = slide.classList.contains("active");
+      if (!wasActive) slide.classList.add("active");
+      const slideRecords = fitRecords
+        .filter((item) => item.slide === slide)
+        .sort((left, right) => Number(right.boundary === "footer") - Number(left.boundary === "footer"));
+      for (const record of slideRecords) {
+        const report = fitRecord(record);
+        if (report) reports.push(report);
+      }
+      reports.push(...imageReports(slide, slides.indexOf(slide)));
+      if (!wasActive) slide.classList.remove("active");
+    }
+    displayWarnings(reports);
+  }
+
+  function setPickerOpenFromControls(event) {
+    if (event.target.closest("button")) return;
+    setPickerOpen(picker.hidden);
+  }
+
+  controls.addEventListener("click", setPickerOpenFromControls);
+  document.addEventListener("click", (event) => {
+    if (picker.hidden || picker.contains(event.target)) return;
+    if (controls.contains(event.target) && !event.target.closest("button")) return;
+    setPickerOpen(false);
+  });
+  counter.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      event.stopPropagation();
+      setPickerOpen(picker.hidden);
+    }
+  });
+  document.getElementById("previous").addEventListener("click", () => show(current - 1));
+  document.getElementById("next").addEventListener("click", () => show(current + 1));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !picker.hidden) { setPickerOpen(false); return; }
+    if (["ArrowRight", "PageDown", " "].includes(event.key)) { event.preventDefault(); show(current + 1); }
+    if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); show(current - 1); }
+    if (event.key === "Home") show(0);
+    if (event.key === "End") show(slides.length - 1);
+  });
+
+  show(0);
+  const fontsReady = document.fonts?.ready || Promise.resolve();
+  const imagesReady = Promise.all([...document.images].map((image) => (
+    typeof image.decode === "function" ? image.decode().catch(() => undefined) : Promise.resolve()
+  )));
+  Promise.all([fontsReady, imagesReady]).then(fitAllSlides);
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(fitAllSlides);
+  });
+})();'''
+
+
 def make_deck(
     title: str,
     theme: str,
@@ -203,6 +512,7 @@ def make_deck(
     source_data: dict | None = None,
 ) -> str:
     style = css_bundle(theme, size, brand)
+    runtime = browser_runtime()
     title_html = esc(title)
     slides_html = "\n".join(slides)
     source_html = ""
@@ -227,66 +537,8 @@ def make_deck(
     <button type="button" id="next" aria-label="Next slide">→</button>
     <div id="slide-picker" class="slide-picker" role="group" aria-label="Choose a slide" hidden></div>
   </nav>
-  <script>
-    (() => {{
-      const slides = [...document.querySelectorAll('.slide')];
-      let current = 0;
-      const counter = document.getElementById('counter');
-      const controls = document.querySelector('.controls');
-      const picker = document.getElementById('slide-picker');
-      const choices = slides.map((slide, index) => {{
-        const heading = slide.querySelector('h1, h2, h3, blockquote, .statistic-value');
-        const label = heading?.textContent.trim().replace(/\\s+/g, ' ').slice(0, 80) || `Slide ${{index + 1}}`;
-        const choice = document.createElement('button');
-        choice.type = 'button';
-        choice.className = 'slide-choice';
-        choice.textContent = `${{index + 1}}. ${{label}}`;
-        choice.setAttribute('aria-label', `Go to slide ${{index + 1}}: ${{label}}`);
-        choice.addEventListener('click', () => {{
-          show(index);
-          setPickerOpen(false);
-        }});
-        picker.append(choice);
-        return choice;
-      }});
-      function setPickerOpen(open) {{
-        picker.hidden = !open;
-        counter.setAttribute('aria-expanded', String(open));
-      }}
-      function show(index) {{
-        current = Math.max(0, Math.min(index, slides.length - 1));
-        slides.forEach((slide, i) => slide.classList.toggle('active', i === current));
-        choices.forEach((choice, i) => choice.setAttribute('aria-current', String(i === current)));
-        counter.textContent = `${{current + 1}} / ${{slides.length}}`;
-      }}
-      controls.addEventListener('click', (event) => {{
-        if (event.target.closest('button')) return;
-        setPickerOpen(picker.hidden);
-      }});
-      document.addEventListener('click', (event) => {{
-        if (picker.hidden || picker.contains(event.target)) return;
-        if (controls.contains(event.target) && !event.target.closest('button')) return;
-        setPickerOpen(false);
-      }});
-      counter.addEventListener('keydown', (event) => {{
-        if (event.key === 'Enter' || event.key === ' ') {{
-          event.preventDefault();
-          event.stopPropagation();
-          setPickerOpen(picker.hidden);
-        }}
-      }});
-      document.getElementById('previous').addEventListener('click', () => show(current - 1));
-      document.getElementById('next').addEventListener('click', () => show(current + 1));
-      document.addEventListener('keydown', (event) => {{
-        if (event.key === 'Escape' && !picker.hidden) {{ setPickerOpen(false); return; }}
-        if (['ArrowRight', 'PageDown', ' '].includes(event.key)) {{ event.preventDefault(); show(current + 1); }}
-        if (['ArrowLeft', 'PageUp'].includes(event.key)) {{ event.preventDefault(); show(current - 1); }}
-        if (event.key === 'Home') show(0);
-        if (event.key === 'End') show(slides.length - 1);
-      }});
-      show(0);
-    }})();
-  </script>
+  <aside id="fit-warning" class="fit-warning" role="alert" aria-live="assertive" hidden></aside>
+  <script>{runtime}</script>
 </body>
 </html>
 '''
