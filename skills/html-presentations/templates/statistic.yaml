@@ -1,5 +1,8 @@
 name: Key statistic
 description: Make one important number or short phrase the visual focus.
+logo_slots:
+  - top-right
+  - bottom-left
 fields:
   - name: value
     label: Statistic or key phrase
@@ -26,9 +29,13 @@ fields:
     example: Department of Public Safety and Awareness and Concern
     max_chars: 160
 body: |
+  <div class="slide-logo-slot slide-logo-slot--top-right">{{logo:top-right}}</div>
   <div class="statistic-slide" data-fit-group="statistic" data-fit-boundary="slide-content">
-    <p class="statistic-value" data-fit-field="value" data-fit-min="40">{{value}}</p>
+    <p class="statistic-value logo-safe-heading" data-fit-field="value" data-fit-min="40">{{value}}</p>
     <p class="statistic-description" data-fit-field="description" data-fit-min="18">{{description}}</p>
     <p class="attribution" data-fit-field="source" data-fit-min="14">{{source}}</p>
   </div>
-  <footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer" data-fit-field="footer" data-fit-min="11">{{footer}}</footer>
+  <footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+    <span class="slide-footer-logo">{{logo:bottom-left}}</span>
+    <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">{{footer}}</span>
+  </footer>

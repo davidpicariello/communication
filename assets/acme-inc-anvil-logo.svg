@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="250" viewBox="0 0 150 250" role="img" aria-labelledby="title description">
+  <title id="title">Acme Inc. anvil logo</title>
+  <desc id="description">A falling charcoal-gray blacksmith's anvil with a long tapered horn, a narrow waist, and an arched base above the ACME Inc. wordmark.</desc>
+  <g aria-hidden="true">
+    <path d="M33 24v42M62 12v33M102 20v39M123 39v42" fill="none" stroke="#9AAFC0" stroke-linecap="round" stroke-width="2"/>
+
+    <g transform="rotate(10 75 112)" stroke="#4C5764" stroke-width="1.4" stroke-linejoin="round">
+      <!-- Broad working face and its narrow beveled edge. -->
+      <path d="m22 77 13-6h61l12 6-13 6H22Z" fill="#9A9FA3"/>
+      <path d="M22 77h73v7H22Z" fill="#60666B"/>
+      <!-- A long horn curves back into the shoulder of the anvil. -->
+      <path d="M97 71C111 71 127 75 138 79 126 87 110 91 94 91Z" fill="#70767B"/>
+      <path d="M97 71C111 71 127 75 138 79 122 81 108 79 96 78Z" fill="#A5AAAE"/>
+      <!-- Concave shoulders taper into the waist. -->
+      <path d="M24 84h71c-7 13-9 22-6 31 3 10 11 16 19 19l-1 10H87c-2-12-10-18-19-18s-17 6-20 18H27v-11c15-5 23-12 23-21 0-10-9-20-26-28Z" fill="#62686D"/>
+      <!-- Shaded heel and the recessed arch between the feet. -->
+      <path d="M24 84h12c16 10 23 19 22 29-1 11-12 20-26 25v-5c15-5 18-13 18-21 0-10-9-20-26-28Z" fill="#363C41"/>
+      <path d="M48 144c3-12 11-18 20-18s17 6 19 18l-5 5c-3-10-8-15-15-15-6 0-11 5-14 15Z" fill="#2D3338"/>
+      <path d="m27 133 6 5h20l-5 11H27l-7-6v-7Zm60 11h20l6-5v9l-7 6H83Z" fill="#454B50"/>
+      <path d="m20 136 7-3 6 5-6 5Zm75-2 13 0 5 5-6 5H87Z" fill="#92989D"/>
+    </g>
+
+    <!-- Match the original logo's custom vector lettering and signature. -->
+    <g transform="translate(-3 167) scale(.68)">
+      <path d="M32 106 57 44h14l-25 62Z" fill="#F1F4FB"/>
+      <path d="m71 44 25 62H81L64 63Z" fill="#F1F4FB"/>
+      <path d="M54 84h26l5 12H49Z" fill="#009E95"/>
+      <g transform="translate(-16 0)" fill="none" stroke="#F1F4FB" stroke-width="5" stroke-linejoin="miter">
+        <path d="M141 57c-3-3-6-4-10-4-8 0-13 6-13 14.5S123 82 131 82c4 0 7-1 10-4"/>
+        <path d="M152 82V54l12 16 12-16v28"/>
+        <path d="M212 55h-22v25h22m-22-13h18"/>
+      </g>
+      <g transform="translate(-16 0)" fill="none" stroke="#A5AFC2" stroke-width="1.8" stroke-linejoin="round">
+        <path d="M119 96v9m8 0v-9l7 9v-9m15 1c-1-1-2-1-3-1-3 0-4 2-4 4.5s1 4.5 4 4.5c1 0 2 0 3-1"/>
+      </g>
+      <circle cx="139" cy="104" r="1.1" fill="#A5AFC2"/>
+      <path d="M153 101h43" stroke="#009E95" stroke-width="1.5"/>
+    </g>
+  </g>
+</svg>

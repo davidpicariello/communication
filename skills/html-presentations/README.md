@@ -14,7 +14,7 @@ python3 -m pip install -r skills/html-presentations/requirements.txt
 
 ### Create presentation
 
-Create a JSON source file containing a title, a required brand, optional theme and size, and slides identified by layout name and field values. Available brands are the `.css` filenames in `skills/html-presentations/styles/brands/`; use `"default"` for the neutral style.
+Create a JSON source file containing a title, a required brand, optional theme and size, and slides identified by layout name and field values. A presentation may also include a logo path or theme-to-path map, alt text, and a position declared by its templates. Available brands are the `.css` filenames in `skills/html-presentations/styles/brands/`; use `"default"` for the neutral style.
 
 ```json
 {
@@ -36,6 +36,8 @@ Create a JSON source file containing a title, a required brand, optional theme a
 ```
 
 From the repository root, generate the deck with `python3 skills/html-presentations/scripts/create.py presentation.json -o presentation.html`. Layout names and fields are listed in `skills/html-presentations/examples/index.html`. Bullet fields take arrays of strings; image fields take local image paths relative to the repository root, which are embedded into the finished deck. Shared image assets live in the root `assets/` directory. The selected brand stylesheet is embedded in the HTML after the theme and size styles.
+
+For example, add `"logo": {"light": "assets/acme-inc-logo.svg", "dark": "assets/acme-inc-anvil-logo.svg"}`, `"logo_alt": "Acme Inc. logo"`, and `"logo_position": "bottom-left"` at the presentation level. The matching logo is embedded in the deck for offline use. All templates declare upper-right and bottom-left logo slots.
 
 ### Making edits
 

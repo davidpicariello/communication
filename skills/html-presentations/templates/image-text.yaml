@@ -1,5 +1,8 @@
 name: Image with text
 description: Pair a locally stored image with a heading and supporting text.
+logo_slots:
+  - top-right
+  - bottom-left
 fields:
   - name: title
     label: Slide title
@@ -32,11 +35,15 @@ fields:
     example: Department of Public Safety and Awareness and Concern
     max_chars: 160
 body: |
+  <div class="slide-logo-slot slide-logo-slot--top-right">{{logo:top-right}}</div>
   <div class="content-slide">
-    <h2 data-fit-group="heading" data-fit-boundary="slide-content" data-fit-field="title" data-fit-min="30">{{title}}</h2>
+    <h2 class="logo-safe-heading" data-fit-group="heading" data-fit-boundary="slide-content" data-fit-field="title" data-fit-min="30">{{title}}</h2>
     <div class="image-text">
       <img src="{{image}}" alt="{{alt}}" data-fit-image-field="image">
       <p data-fit-group="copy" data-fit-boundary="image-copy" data-fit-field="content" data-fit-min="16">{{content}}</p>
     </div>
   </div>
-  <footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer" data-fit-field="footer" data-fit-min="11">{{footer}}</footer>
+  <footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+    <span class="slide-footer-logo">{{logo:bottom-left}}</span>
+    <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">{{footer}}</span>
+  </footer>

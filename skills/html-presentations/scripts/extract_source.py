@@ -31,6 +31,22 @@ def extract_source(html_path: Path, output_dir: Path) -> Path:
 
     # The generated deck carries image bytes alongside the original editable paths.
     # Restore image fields as data URIs so the extracted JSON works without those files.
+    embedded_logo = source.pop("_embedded_logo", "")
+    if isinstance(embedded_logo, str) and embedded_logo:
+        if not embedded_logo.startswith("data:image/"):
+            raise ValueError("Embedded logo data must be an image data URI")
+        source["logo"] = embedded_logo
+    elif isinstance(embedded_logo, dict):
+        if not embedded_logo or any(
+            not isinstance(theme, str)
+            or not isinstance(data_uri, str)
+            or not data_uri.startswith("data:image/")
+            for theme, data_uri in embedded_logo.items()
+        ):
+            raise ValueError("Embedded theme-specific logos must be image data URIs")
+        source["logo"] = embedded_logo
+    elif embedded_logo:
+        raise ValueError("Embedded logo data must be an image data URI or theme map")
     embedded_images = source.pop("_embedded_images", [])
     if not isinstance(embedded_images, list):
         raise ValueError("Embedded image data must be an array")

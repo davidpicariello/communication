@@ -9,7 +9,7 @@ Create self-contained HTML presentations using the project's JSON-based builder 
 
 ## How it works
 
-The builder takes a JSON source file and generates a self-contained HTML presentation with its styles, slide content, navigation controls, and any supplied local images embedded in the output. The JSON describes the presentation title, required brand, optional theme and slide size, and an ordered list of slides. Each slide names a template layout and provides values for that layout's fields.
+The builder takes a JSON source file and generates a self-contained HTML presentation with its styles, slide content, navigation controls, and any supplied local images embedded in the output. The JSON describes the presentation title, required brand, optional theme and slide size, an optional logo (single image or theme-specific image map) and position, and an ordered list of slides. Each slide names a template layout and provides values for that layout's fields.
 
 The generated HTML also embeds the complete source data in a non-executable `<script type="application/json">` element. Before inserting it, the builder serializes the source as JSON and replaces `<` with the JSON escape `\u003c`; this prevents values such as `</script>` from ending the element during HTML parsing. The browser can still read and parse the original JSON data, but it is not executed as JavaScript.
 
@@ -19,7 +19,7 @@ This embedded source makes the HTML a portable copy of both the presentation and
 
 Run commands from the repository root. Install the Python dependencies with `python3 -m pip install -r skills/html-presentations/requirements.txt` in a virtual environment before running the builder. YAML templates are loaded with PyYAML's safe loader; presentation source files remain JSON.
 
-1. Create a temporary JSON source file from the user's requested presentation. It must contain `title`, required `brand`, optional `theme` (`light` or `dark`), optional `size` (`widescreen` or `standard`), and a non-empty `slides` array. Brand IDs are filenames (without `.css`) in `skills/html-presentations/styles/brands/`; use `default` when no specific branding is requested.
+1. Create a temporary JSON source file from the user's requested presentation. It must contain `title`, required `brand`, optional `theme` (`light` or `dark`), optional `size` (`widescreen` or `standard`), and a non-empty `slides` array. Optionally include a `logo` image path or a theme-to-image-path object, `logo_alt` description, and `logo_position` declared by the templates in use. Brand IDs are filenames (without `.css`) in `skills/html-presentations/styles/brands/`; use `default` when no specific branding is requested.
 2. Each slide specifies a `layout` ID and a `values` object. Layout IDs, field names, and field types are listed in `skills/html-presentations/examples/index.html`. Use the available layouts to structure concise content that directly addresses the user's requested topic.
 3. Run `python3 skills/html-presentations/scripts/create.py presentation-source.json -o presentation.html`.
 4. Confirm the HTML was created successfully. Keep the temporary JSON source while making further edits; after editing is complete, delete it. Its source data is embedded in the HTML.
@@ -62,6 +62,8 @@ Example source:
 - Use the left/right arrow keys, Page Up/Page Down, or the on-screen buttons to navigate. Home and End go to the first and last slides.
 - Inspect the CSS files in `skills/html-presentations/styles/themes/`, `skills/html-presentations/styles/sizes/`, and `skills/html-presentations/styles/brands/`. Use each filename (without `.css`) to determine the available theme, size, and brand values, and review the stylesheets to choose options that fit the presentation. Brand styles load after theme and size styles, so brand tokens can adapt to both light and dark themes.
 - Use the shared repository-level `assets/` directory for images and system fonts; avoid external network dependencies to keep the file portable.
+
+Templates declare logo slots in their YAML metadata and markup. The builder embeds a supplied logo and fills the selected slot; all layouts currently declare `top-right` and `bottom-left` slots. A theme-to-image map selects the matching logo variant for the presentation theme.
 
 ## Extend the project
 

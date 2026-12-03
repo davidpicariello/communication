@@ -33,8 +33,14 @@ body {
   background: var(--background);
 }
 .slide.active { display: flex; flex-direction: column; }
-.slide-footer { position: absolute; bottom: 3%; left: 8%; right: 8%; color: var(--muted); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-.slide-footer:empty { display: none; }
+.slide-footer { position: absolute; bottom: 3%; left: 8%; right: 8%; display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.slide-footer:has(.slide-footer-logo:empty):has(.slide-footer-text:empty) { display: none; }
+.slide-footer-logo:empty, .slide-footer-text:empty { display: none; }
+.slide-footer-logo .slide-logo { display: block; width: auto; height: 46px; max-width: 100px; object-fit: contain; }
+.slide-footer-text { flex: 1; min-width: 0; }
+.slide-logo-slot--top-right { position: absolute; z-index: 2; top: 3%; right: 3%; display: grid; width: 18%; height: 13%; place-items: center; }
+.slide-logo-slot--top-right .slide-logo { width: 100%; max-width: 150px; height: 100%; max-height: 100px; object-fit: contain; }
+.slide:has(.slide-logo-slot--top-right .slide-logo) .logo-safe-heading { max-width: 78%; }
 h1, h2, h3, p, blockquote { margin-top: 0; }
 h1, h2, h3 { line-height: 1.08; letter-spacing: -0.035em; }
 h1 { max-width: 90%; font-size: 72px; }
@@ -63,7 +69,7 @@ p, li { line-height: 1.45; }
 .comparison .column:first-child { border-top: 6px solid var(--accent); }
 .comparison .column:last-child { border-top: 6px solid var(--muted); }
 .image-text { display: grid; flex: 1; grid-template-columns: 1fr 1fr; align-items: center; gap: 6%; min-height: 0; }
-.image-text img { width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--brand-radius, 12px); }
+.image-text img { width: 100%; height: 100%; min-width: 0; min-height: 0; max-height: 100%; object-fit: contain; border-radius: var(--brand-radius, 12px); }
 .image-text p { font-size: 25px; }
 .quote-slide blockquote { max-width: 90%; margin: 0 0 1em; font-size: 48px; font-weight: 650; line-height: 1.2; }
 .attribution { color: var(--muted); font-size: 18px; }
@@ -71,7 +77,12 @@ p, li { line-height: 1.45; }
 .statistic-description { max-width: 75%; font-size: 30px; }
 .controls { position: fixed; z-index: 10; right: 20px; bottom: 18px; display: flex; align-items: center; gap: 12px; padding: 7px; border: 1px solid #ffffff30; border-radius: 999px; color: white; background: #111827d9; font: 14px/1 system-ui, sans-serif; }
 .controls button { width: 34px; height: 34px; border: 0; border-radius: 50%; color: white; background: #ffffff20; font-size: 20px; cursor: pointer; }
+.controls button > span { position: relative; top: -3px; }
 .controls button:hover, .controls button:focus-visible { background: var(--accent); outline: none; }
+.fit-warning { position: fixed; z-index: 20; top: 16px; left: 50%; width: min(720px, calc(100vw - 32px)); max-height: min(38vh, 320px); overflow: auto; transform: translateX(-50%); padding: 14px 18px; border: 2px solid #ffb4ab; border-radius: 12px; color: #fff; background: #641c24; box-shadow: 0 8px 28px #0008; font: 14px/1.45 system-ui, sans-serif; }
+.fit-warning[hidden] { display: none; }
+.fit-warning strong { display: block; margin-bottom: 6px; }
+.fit-warning ul { margin: 0; padding-left: 1.4em; }
 .slide-picker { position: absolute; right: 0; bottom: calc(100% + 8px); display: grid; gap: 0; width: min(360px, calc(100vw - 32px)); max-height: 80vh; overflow-y: auto; margin: 0; padding: 8px; border: 1px solid #ffffff30; border-radius: 14px; background: #111827f2; box-shadow: 0 12px 32px #0005; }
 .slide-picker[hidden] { display: none; }
 .slide-picker button { width: 100%; height: auto; overflow: hidden; padding: 10px 12px; border-radius: 8px; background: transparent; font: 14px/1.35 system-ui, sans-serif; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
@@ -102,82 +113,332 @@ body[data-brand="default"] {
 <body data-theme="dark" data-brand="default">
   <main class="deck" aria-label="Image with text example">
 <section class="slide layout-image-text">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAiIGhlaWdodD0iMjUwIiB2aWV3Qm94PSIwIDAgMTUwIDI1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy4gYW52aWwgbG9nbzwvdGl0bGU+CiAgPGRlc2MgaWQ9ImRlc2NyaXB0aW9uIj5BIGZhbGxpbmcgY2hhcmNvYWwtZ3JheSBibGFja3NtaXRoJ3MgYW52aWwgd2l0aCBhIGxvbmcgdGFwZXJlZCBob3JuLCBhIG5hcnJvdyB3YWlzdCwgYW5kIGFuIGFyY2hlZCBiYXNlIGFib3ZlIHRoZSBBQ01FIEluYy4gd29yZG1hcmsuPC9kZXNjPgogIDxnIGFyaWEtaGlkZGVuPSJ0cnVlIj4KICAgIDxwYXRoIGQ9Ik0zMyAyNHY0Mk02MiAxMnYzM00xMDIgMjB2MzlNMTIzIDM5djQyIiBmaWxsPSJub25lIiBzdHJva2U9IiM5QUFGQzAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIyIi8+CgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoMTAgNzUgMTEyKSIgc3Ryb2tlPSIjNEM1NzY0IiBzdHJva2Utd2lkdGg9IjEuNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CiAgICAgIDwhLS0gQnJvYWQgd29ya2luZyBmYWNlIGFuZCBpdHMgbmFycm93IGJldmVsZWQgZWRnZS4gLS0+CiAgICAgIDxwYXRoIGQ9Im0yMiA3NyAxMy02aDYxbDEyIDYtMTMgNkgyMloiIGZpbGw9IiM5QTlGQTMiLz4KICAgICAgPHBhdGggZD0iTTIyIDc3aDczdjdIMjJaIiBmaWxsPSIjNjA2NjZCIi8+CiAgICAgIDwhLS0gQSBsb25nIGhvcm4gY3VydmVzIGJhY2sgaW50byB0aGUgc2hvdWxkZXIgb2YgdGhlIGFudmlsLiAtLT4KICAgICAgPHBhdGggZD0iTTk3IDcxQzExMSA3MSAxMjcgNzUgMTM4IDc5IDEyNiA4NyAxMTAgOTEgOTQgOTFaIiBmaWxsPSIjNzA3NjdCIi8+CiAgICAgIDxwYXRoIGQ9Ik05NyA3MUMxMTEgNzEgMTI3IDc1IDEzOCA3OSAxMjIgODEgMTA4IDc5IDk2IDc4WiIgZmlsbD0iI0E1QUFBRSIvPgogICAgICA8IS0tIENvbmNhdmUgc2hvdWxkZXJzIHRhcGVyIGludG8gdGhlIHdhaXN0LiAtLT4KICAgICAgPHBhdGggZD0iTTI0IDg0aDcxYy03IDEzLTkgMjItNiAzMSAzIDEwIDExIDE2IDE5IDE5bC0xIDEwSDg3Yy0yLTEyLTEwLTE4LTE5LTE4cy0xNyA2LTIwIDE4SDI3di0xMWMxNS01IDIzLTEyIDIzLTIxIDAtMTAtOS0yMC0yNi0yOFoiIGZpbGw9IiM2MjY4NkQiLz4KICAgICAgPCEtLSBTaGFkZWQgaGVlbCBhbmQgdGhlIHJlY2Vzc2VkIGFyY2ggYmV0d2VlbiB0aGUgZmVldC4gLS0+CiAgICAgIDxwYXRoIGQ9Ik0yNCA4NGgxMmMxNiAxMCAyMyAxOSAyMiAyOS0xIDExLTEyIDIwLTI2IDI1di01YzE1LTUgMTgtMTMgMTgtMjEgMC0xMC05LTIwLTI2LTI4WiIgZmlsbD0iIzM2M0M0MSIvPgogICAgICA8cGF0aCBkPSJNNDggMTQ0YzMtMTIgMTEtMTggMjAtMThzMTcgNiAxOSAxOGwtNSA1Yy0zLTEwLTgtMTUtMTUtMTUtNiAwLTExIDUtMTQgMTVaIiBmaWxsPSIjMkQzMzM4Ii8+CiAgICAgIDxwYXRoIGQ9Im0yNyAxMzMgNiA1aDIwbC01IDExSDI3bC03LTZ2LTdabTYwIDExaDIwbDYtNXY5bC03IDZIODNaIiBmaWxsPSIjNDU0QjUwIi8+CiAgICAgIDxwYXRoIGQ9Im0yMCAxMzYgNy0zIDYgNS02IDVabTc1LTIgMTMgMCA1IDUtNiA1SDg3WiIgZmlsbD0iIzkyOTg5RCIvPgogICAgPC9nPgoKICAgIDwhLS0gTWF0Y2ggdGhlIG9yaWdpbmFsIGxvZ28ncyBjdXN0b20gdmVjdG9yIGxldHRlcmluZyBhbmQgc2lnbmF0dXJlLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0zIDE2Nykgc2NhbGUoLjY4KSI+CiAgICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iI0YxRjRGQiIvPgogICAgICA8cGF0aCBkPSJtNzEgNDQgMjUgNjJIODFMNjQgNjNaIiBmaWxsPSIjRjFGNEZCIi8+CiAgICAgIDxwYXRoIGQ9Ik01NCA4NGgyNmw1IDEySDQ5WiIgZmlsbD0iIzAwOUU5NSIvPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYgMCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0YxRjRGQiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIj4KICAgICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICAgIDxwYXRoIGQ9Ik0xNTIgODJWNTRsMTIgMTYgMTItMTZ2MjgiLz4KICAgICAgICA8cGF0aCBkPSJNMjEyIDU1aC0yMnYyNWgyMm0tMjItMTNoMTgiLz4KICAgICAgPC9nPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYgMCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E1QUZDMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgICAgIDxwYXRoIGQ9Ik0xMTkgOTZ2OW04IDB2LTlsNyA5di05bTE1IDFjLTEtMS0yLTEtMy0xLTMgMC00IDItNCA0LjVzMSA0LjUgNCA0LjVjMSAwIDIgMCAzLTEiLz4KICAgICAgPC9nPgogICAgICA8Y2lyY2xlIGN4PSIxMzkiIGN5PSIxMDQiIHI9IjEuMSIgZmlsbD0iI0E1QUZDMiIvPgogICAgICA8cGF0aCBkPSJNMTUzIDEwMWg0MyIgc3Ryb2tlPSIjMDA5RTk1IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPC9nPgogIDwvZz4KPC9zdmc+Cg==" alt="Acme Inc. logo"></div>
 <div class="content-slide">
-  <h2>Make stop signs clear and visible</h2>
+  <h2 class="logo-safe-heading" data-fit-group="heading" data-fit-boundary="slide-content" data-fit-field="title" data-fit-min="30">Make stop signs clear and visible</h2>
   <div class="image-text">
-    <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5TdG9wIHNpZ248L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSByZWQgb2N0YWdvbmFsIHN0b3Agc2lnbiB3aXRoIGEgd2hpdGUgYm9yZGVyIGFuZCB3aGl0ZSBTVE9QIGxldHRlcmluZyBvbiBhIHRyYW5zcGFyZW50IGJhY2tncm91bmQuPC9kZXNjPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJyZWQiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZDYyMjJiIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2IyMGUxOSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTE1NiAxNEgzNTZMNDk4IDE1NlYzNTZMMzU2IDQ5OEgxNTZMMTQgMzU2VjE1NloiIGZpbGw9IiNiOWJkYzEiIHN0cm9rZT0iIzczNzk4MCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTE2MCAyNUgzNTJMNDg3IDE2MFYzNTJMMzUyIDQ4N0gxNjBMMjUgMzUyVjE2MFoiIGZpbGw9IiNmZmYiLz4KICA8cGF0aCBkPSJNMTY1IDM4SDM0N0w0NzQgMTY1VjM0N0wzNDcgNDc0SDE2NUwzOCAzNDdWMTY1WiIgZmlsbD0idXJsKCNyZWQpIi8+CiAgPGcgZmlsbD0iI2QxZDNkNSIgc3Ryb2tlPSIjNzg3ZTgzIiBzdHJva2Utd2lkdGg9IjIiPgogICAgPGNpcmNsZSBjeD0iMjU2IiBjeT0iNTciIHI9IjUiLz4KICAgIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjQ1NSIgcj0iNSIvPgogIDwvZz4KICA8IS0tIE91dGxpbmVkIGxldHRlcmluZyBrZWVwcyB0aGUgc2lnbiBpbmRlcGVuZGVudCBvZiBpbnN0YWxsZWQgZm9udHMuIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY4IDE4MSkiIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CiAgICA8cGF0aCBkPSJNNjkgMEgyMUM3IDAgMCAxMCAwIDI1VjU0QzAgNjggOCA3NiAyMiA3Nkg0N1YxMjFIMFYxNTBINTFDNjggMTUwIDc3IDE0MSA3NyAxMjVWNzJDNzcgNTcgNjkgNDkgNTQgNDlIMzBWMjhINjlaIi8+CiAgICA8cGF0aCBkPSJNOTAgMEgxNjdWMjlIMTQzVjE1MEgxMTRWMjlIOTBaIi8+CiAgICA8cGF0aCBkPSJNMjAzIDBIMjMyQzI0OSAwIDI1OCAxMCAyNTggMjdWMTIzQzI1OCAxNDAgMjQ5IDE1MCAyMzIgMTUwSDIwM0MxODYgMTUwIDE3NyAxNDAgMTc3IDEyM1YyN0MxNzcgMTAgMTg2IDAgMjAzIDBaTTIwNyAyOVYxMjFIMjI4VjI5WiIvPgogICAgPHBhdGggZD0iTTI3NSAwSDMyNkMzNDQgMCAzNTQgMTAgMzU0IDI4VjY4QzM1NCA4NiAzNDQgOTYgMzI2IDk2SDMwNVYxNTBIMjc1Wk0zMDUgMjlWNjdIMzI0VjI5WiIvPgogIDwvZz4KPC9zdmc+Cg==" alt="Red octagonal STOP sign with a white border and white lettering">
-    <p>Clearly posted, visible stop signs give drivers an unmistakable cue to stop and make intersections more predictable for everyone.</p>
+    <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5TdG9wIHNpZ248L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSByZWQgb2N0YWdvbmFsIHN0b3Agc2lnbiB3aXRoIGEgd2hpdGUgYm9yZGVyIGFuZCB3aGl0ZSBTVE9QIGxldHRlcmluZyBvbiBhIHRyYW5zcGFyZW50IGJhY2tncm91bmQuPC9kZXNjPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJyZWQiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZDYyMjJiIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2IyMGUxOSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTE1NiAxNEgzNTZMNDk4IDE1NlYzNTZMMzU2IDQ5OEgxNTZMMTQgMzU2VjE1NloiIGZpbGw9IiNiOWJkYzEiIHN0cm9rZT0iIzczNzk4MCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTE2MCAyNUgzNTJMNDg3IDE2MFYzNTJMMzUyIDQ4N0gxNjBMMjUgMzUyVjE2MFoiIGZpbGw9IiNmZmYiLz4KICA8cGF0aCBkPSJNMTY1IDM4SDM0N0w0NzQgMTY1VjM0N0wzNDcgNDc0SDE2NUwzOCAzNDdWMTY1WiIgZmlsbD0idXJsKCNyZWQpIi8+CiAgPGcgZmlsbD0iI2QxZDNkNSIgc3Ryb2tlPSIjNzg3ZTgzIiBzdHJva2Utd2lkdGg9IjIiPgogICAgPGNpcmNsZSBjeD0iMjU2IiBjeT0iNTciIHI9IjUiLz4KICAgIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjQ1NSIgcj0iNSIvPgogIDwvZz4KICA8IS0tIE91dGxpbmVkIGxldHRlcmluZyBrZWVwcyB0aGUgc2lnbiBpbmRlcGVuZGVudCBvZiBpbnN0YWxsZWQgZm9udHMuIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY4IDE4MSkiIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CiAgICA8cGF0aCBkPSJNNjkgMEgyMUM3IDAgMCAxMCAwIDI1VjU0QzAgNjggOCA3NiAyMiA3Nkg0N1YxMjFIMFYxNTBINTFDNjggMTUwIDc3IDE0MSA3NyAxMjVWNzJDNzcgNTcgNjkgNDkgNTQgNDlIMzBWMjhINjlaIi8+CiAgICA8cGF0aCBkPSJNOTAgMEgxNjdWMjlIMTQzVjE1MEgxMTRWMjlIOTBaIi8+CiAgICA8cGF0aCBkPSJNMjAzIDBIMjMyQzI0OSAwIDI1OCAxMCAyNTggMjdWMTIzQzI1OCAxNDAgMjQ5IDE1MCAyMzIgMTUwSDIwM0MxODYgMTUwIDE3NyAxNDAgMTc3IDEyM1YyN0MxNzcgMTAgMTg2IDAgMjAzIDBaTTIwNyAyOVYxMjFIMjI4VjI5WiIvPgogICAgPHBhdGggZD0iTTI3NSAwSDMyNkMzNDQgMCAzNTQgMTAgMzU0IDI4VjY4QzM1NCA4NiAzNDQgOTYgMzI2IDk2SDMwNVYxNTBIMjc1Wk0zMDUgMjlWNjdIMzI0VjI5WiIvPgogIDwvZz4KPC9zdmc+Cg==" alt="Red octagonal STOP sign with a white border and white lettering" data-fit-image-field="image">
+    <p data-fit-group="copy" data-fit-boundary="image-copy" data-fit-field="content" data-fit-min="16">Clearly posted, visible stop signs give drivers an unmistakable cue to stop and make intersections more predictable for everyone.</p>
   </div>
 </div>
-<footer class="slide-footer">Department of Public Safety and Awareness and Concern</footer>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Department of Public Safety and Awareness and Concern</span>
+</footer>
 </section>
   </main>
-    <script type="application/json" id="presentation-source">{"title": "Image with text example", "theme": "dark", "size": "widescreen", "brand": "default", "slides": [{"layout": "image-text", "values": {"title": "Make stop signs clear and visible", "image": "assets/stop-sign.svg", "alt": "Red octagonal STOP sign with a white border and white lettering", "content": "Clearly posted, visible stop signs give drivers an unmistakable cue to stop and make intersections more predictable for everyone.", "footer": "Department of Public Safety and Awareness and Concern"}}], "_embedded_images": [{"slide": 0, "field": "image", "data_uri": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5TdG9wIHNpZ248L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSByZWQgb2N0YWdvbmFsIHN0b3Agc2lnbiB3aXRoIGEgd2hpdGUgYm9yZGVyIGFuZCB3aGl0ZSBTVE9QIGxldHRlcmluZyBvbiBhIHRyYW5zcGFyZW50IGJhY2tncm91bmQuPC9kZXNjPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJyZWQiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZDYyMjJiIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2IyMGUxOSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTE1NiAxNEgzNTZMNDk4IDE1NlYzNTZMMzU2IDQ5OEgxNTZMMTQgMzU2VjE1NloiIGZpbGw9IiNiOWJkYzEiIHN0cm9rZT0iIzczNzk4MCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTE2MCAyNUgzNTJMNDg3IDE2MFYzNTJMMzUyIDQ4N0gxNjBMMjUgMzUyVjE2MFoiIGZpbGw9IiNmZmYiLz4KICA8cGF0aCBkPSJNMTY1IDM4SDM0N0w0NzQgMTY1VjM0N0wzNDcgNDc0SDE2NUwzOCAzNDdWMTY1WiIgZmlsbD0idXJsKCNyZWQpIi8+CiAgPGcgZmlsbD0iI2QxZDNkNSIgc3Ryb2tlPSIjNzg3ZTgzIiBzdHJva2Utd2lkdGg9IjIiPgogICAgPGNpcmNsZSBjeD0iMjU2IiBjeT0iNTciIHI9IjUiLz4KICAgIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjQ1NSIgcj0iNSIvPgogIDwvZz4KICA8IS0tIE91dGxpbmVkIGxldHRlcmluZyBrZWVwcyB0aGUgc2lnbiBpbmRlcGVuZGVudCBvZiBpbnN0YWxsZWQgZm9udHMuIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY4IDE4MSkiIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CiAgICA8cGF0aCBkPSJNNjkgMEgyMUM3IDAgMCAxMCAwIDI1VjU0QzAgNjggOCA3NiAyMiA3Nkg0N1YxMjFIMFYxNTBINTFDNjggMTUwIDc3IDE0MSA3NyAxMjVWNzJDNzcgNTcgNjkgNDkgNTQgNDlIMzBWMjhINjlaIi8+CiAgICA8cGF0aCBkPSJNOTAgMEgxNjdWMjlIMTQzVjE1MEgxMTRWMjlIOTBaIi8+CiAgICA8cGF0aCBkPSJNMjAzIDBIMjMyQzI0OSAwIDI1OCAxMCAyNTggMjdWMTIzQzI1OCAxNDAgMjQ5IDE1MCAyMzIgMTUwSDIwM0MxODYgMTUwIDE3NyAxNDAgMTc3IDEyM1YyN0MxNzcgMTAgMTg2IDAgMjAzIDBaTTIwNyAyOVYxMjFIMjI4VjI5WiIvPgogICAgPHBhdGggZD0iTTI3NSAwSDMyNkMzNDQgMCAzNTQgMTAgMzU0IDI4VjY4QzM1NCA4NiAzNDQgOTYgMzI2IDk2SDMwNVYxNTBIMjc1Wk0zMDUgMjlWNjdIMzI0VjI5WiIvPgogIDwvZz4KPC9zdmc+Cg=="}]}</script>
+    <script type="application/json" id="presentation-source">{"title": "Image with text example", "theme": "dark", "size": "widescreen", "brand": "default", "logo": {"dark": "assets/acme-inc-anvil-logo.svg", "light": "assets/acme-inc-logo.svg"}, "logo_position": "top-right", "logo_alt": "Acme Inc. logo", "slides": [{"layout": "image-text", "values": {"title": "Make stop signs clear and visible", "image": "assets/stop-sign.svg", "alt": "Red octagonal STOP sign with a white border and white lettering", "content": "Clearly posted, visible stop signs give drivers an unmistakable cue to stop and make intersections more predictable for everyone.", "footer": "Department of Public Safety and Awareness and Concern"}}], "_embedded_logo": {"dark": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAiIGhlaWdodD0iMjUwIiB2aWV3Qm94PSIwIDAgMTUwIDI1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy4gYW52aWwgbG9nbzwvdGl0bGU+CiAgPGRlc2MgaWQ9ImRlc2NyaXB0aW9uIj5BIGZhbGxpbmcgY2hhcmNvYWwtZ3JheSBibGFja3NtaXRoJ3MgYW52aWwgd2l0aCBhIGxvbmcgdGFwZXJlZCBob3JuLCBhIG5hcnJvdyB3YWlzdCwgYW5kIGFuIGFyY2hlZCBiYXNlIGFib3ZlIHRoZSBBQ01FIEluYy4gd29yZG1hcmsuPC9kZXNjPgogIDxnIGFyaWEtaGlkZGVuPSJ0cnVlIj4KICAgIDxwYXRoIGQ9Ik0zMyAyNHY0Mk02MiAxMnYzM00xMDIgMjB2MzlNMTIzIDM5djQyIiBmaWxsPSJub25lIiBzdHJva2U9IiM5QUFGQzAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIyIi8+CgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoMTAgNzUgMTEyKSIgc3Ryb2tlPSIjNEM1NzY0IiBzdHJva2Utd2lkdGg9IjEuNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CiAgICAgIDwhLS0gQnJvYWQgd29ya2luZyBmYWNlIGFuZCBpdHMgbmFycm93IGJldmVsZWQgZWRnZS4gLS0+CiAgICAgIDxwYXRoIGQ9Im0yMiA3NyAxMy02aDYxbDEyIDYtMTMgNkgyMloiIGZpbGw9IiM5QTlGQTMiLz4KICAgICAgPHBhdGggZD0iTTIyIDc3aDczdjdIMjJaIiBmaWxsPSIjNjA2NjZCIi8+CiAgICAgIDwhLS0gQSBsb25nIGhvcm4gY3VydmVzIGJhY2sgaW50byB0aGUgc2hvdWxkZXIgb2YgdGhlIGFudmlsLiAtLT4KICAgICAgPHBhdGggZD0iTTk3IDcxQzExMSA3MSAxMjcgNzUgMTM4IDc5IDEyNiA4NyAxMTAgOTEgOTQgOTFaIiBmaWxsPSIjNzA3NjdCIi8+CiAgICAgIDxwYXRoIGQ9Ik05NyA3MUMxMTEgNzEgMTI3IDc1IDEzOCA3OSAxMjIgODEgMTA4IDc5IDk2IDc4WiIgZmlsbD0iI0E1QUFBRSIvPgogICAgICA8IS0tIENvbmNhdmUgc2hvdWxkZXJzIHRhcGVyIGludG8gdGhlIHdhaXN0LiAtLT4KICAgICAgPHBhdGggZD0iTTI0IDg0aDcxYy03IDEzLTkgMjItNiAzMSAzIDEwIDExIDE2IDE5IDE5bC0xIDEwSDg3Yy0yLTEyLTEwLTE4LTE5LTE4cy0xNyA2LTIwIDE4SDI3di0xMWMxNS01IDIzLTEyIDIzLTIxIDAtMTAtOS0yMC0yNi0yOFoiIGZpbGw9IiM2MjY4NkQiLz4KICAgICAgPCEtLSBTaGFkZWQgaGVlbCBhbmQgdGhlIHJlY2Vzc2VkIGFyY2ggYmV0d2VlbiB0aGUgZmVldC4gLS0+CiAgICAgIDxwYXRoIGQ9Ik0yNCA4NGgxMmMxNiAxMCAyMyAxOSAyMiAyOS0xIDExLTEyIDIwLTI2IDI1di01YzE1LTUgMTgtMTMgMTgtMjEgMC0xMC05LTIwLTI2LTI4WiIgZmlsbD0iIzM2M0M0MSIvPgogICAgICA8cGF0aCBkPSJNNDggMTQ0YzMtMTIgMTEtMTggMjAtMThzMTcgNiAxOSAxOGwtNSA1Yy0zLTEwLTgtMTUtMTUtMTUtNiAwLTExIDUtMTQgMTVaIiBmaWxsPSIjMkQzMzM4Ii8+CiAgICAgIDxwYXRoIGQ9Im0yNyAxMzMgNiA1aDIwbC01IDExSDI3bC03LTZ2LTdabTYwIDExaDIwbDYtNXY5bC03IDZIODNaIiBmaWxsPSIjNDU0QjUwIi8+CiAgICAgIDxwYXRoIGQ9Im0yMCAxMzYgNy0zIDYgNS02IDVabTc1LTIgMTMgMCA1IDUtNiA1SDg3WiIgZmlsbD0iIzkyOTg5RCIvPgogICAgPC9nPgoKICAgIDwhLS0gTWF0Y2ggdGhlIG9yaWdpbmFsIGxvZ28ncyBjdXN0b20gdmVjdG9yIGxldHRlcmluZyBhbmQgc2lnbmF0dXJlLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0zIDE2Nykgc2NhbGUoLjY4KSI+CiAgICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iI0YxRjRGQiIvPgogICAgICA8cGF0aCBkPSJtNzEgNDQgMjUgNjJIODFMNjQgNjNaIiBmaWxsPSIjRjFGNEZCIi8+CiAgICAgIDxwYXRoIGQ9Ik01NCA4NGgyNmw1IDEySDQ5WiIgZmlsbD0iIzAwOUU5NSIvPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYgMCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0YxRjRGQiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIj4KICAgICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICAgIDxwYXRoIGQ9Ik0xNTIgODJWNTRsMTIgMTYgMTItMTZ2MjgiLz4KICAgICAgICA8cGF0aCBkPSJNMjEyIDU1aC0yMnYyNWgyMm0tMjItMTNoMTgiLz4KICAgICAgPC9nPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYgMCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E1QUZDMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgICAgIDxwYXRoIGQ9Ik0xMTkgOTZ2OW04IDB2LTlsNyA5di05bTE1IDFjLTEtMS0yLTEtMy0xLTMgMC00IDItNCA0LjVzMSA0LjUgNCA0LjVjMSAwIDIgMCAzLTEiLz4KICAgICAgPC9nPgogICAgICA8Y2lyY2xlIGN4PSIxMzkiIGN5PSIxMDQiIHI9IjEuMSIgZmlsbD0iI0E1QUZDMiIvPgogICAgICA8cGF0aCBkPSJNMTUzIDEwMWg0MyIgc3Ryb2tlPSIjMDA5RTk1IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPC9nPgogIDwvZz4KPC9zdmc+Cg==", "light": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K"}, "_embedded_images": [{"slide": 0, "field": "image", "data_uri": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5TdG9wIHNpZ248L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSByZWQgb2N0YWdvbmFsIHN0b3Agc2lnbiB3aXRoIGEgd2hpdGUgYm9yZGVyIGFuZCB3aGl0ZSBTVE9QIGxldHRlcmluZyBvbiBhIHRyYW5zcGFyZW50IGJhY2tncm91bmQuPC9kZXNjPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJyZWQiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZDYyMjJiIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2IyMGUxOSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTE1NiAxNEgzNTZMNDk4IDE1NlYzNTZMMzU2IDQ5OEgxNTZMMTQgMzU2VjE1NloiIGZpbGw9IiNiOWJkYzEiIHN0cm9rZT0iIzczNzk4MCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTE2MCAyNUgzNTJMNDg3IDE2MFYzNTJMMzUyIDQ4N0gxNjBMMjUgMzUyVjE2MFoiIGZpbGw9IiNmZmYiLz4KICA8cGF0aCBkPSJNMTY1IDM4SDM0N0w0NzQgMTY1VjM0N0wzNDcgNDc0SDE2NUwzOCAzNDdWMTY1WiIgZmlsbD0idXJsKCNyZWQpIi8+CiAgPGcgZmlsbD0iI2QxZDNkNSIgc3Ryb2tlPSIjNzg3ZTgzIiBzdHJva2Utd2lkdGg9IjIiPgogICAgPGNpcmNsZSBjeD0iMjU2IiBjeT0iNTciIHI9IjUiLz4KICAgIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjQ1NSIgcj0iNSIvPgogIDwvZz4KICA8IS0tIE91dGxpbmVkIGxldHRlcmluZyBrZWVwcyB0aGUgc2lnbiBpbmRlcGVuZGVudCBvZiBpbnN0YWxsZWQgZm9udHMuIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY4IDE4MSkiIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CiAgICA8cGF0aCBkPSJNNjkgMEgyMUM3IDAgMCAxMCAwIDI1VjU0QzAgNjggOCA3NiAyMiA3Nkg0N1YxMjFIMFYxNTBINTFDNjggMTUwIDc3IDE0MSA3NyAxMjVWNzJDNzcgNTcgNjkgNDkgNTQgNDlIMzBWMjhINjlaIi8+CiAgICA8cGF0aCBkPSJNOTAgMEgxNjdWMjlIMTQzVjE1MEgxMTRWMjlIOTBaIi8+CiAgICA8cGF0aCBkPSJNMjAzIDBIMjMyQzI0OSAwIDI1OCAxMCAyNTggMjdWMTIzQzI1OCAxNDAgMjQ5IDE1MCAyMzIgMTUwSDIwM0MxODYgMTUwIDE3NyAxNDAgMTc3IDEyM1YyN0MxNzcgMTAgMTg2IDAgMjAzIDBaTTIwNyAyOVYxMjFIMjI4VjI5WiIvPgogICAgPHBhdGggZD0iTTI3NSAwSDMyNkMzNDQgMCAzNTQgMTAgMzU0IDI4VjY4QzM1NCA4NiAzNDQgOTYgMzI2IDk2SDMwNVYxNTBIMjc1Wk0zMDUgMjlWNjdIMzI0VjI5WiIvPgogIDwvZz4KPC9zdmc+Cg=="}]}</script>
   <nav class="controls" aria-label="Presentation controls">
-    <button type="button" id="previous" aria-label="Previous slide">←</button>
+    <button type="button" id="previous" aria-label="Previous slide"><span aria-hidden="true">←</span></button>
     <span id="counter" role="button" tabindex="0" aria-label="Choose a slide" aria-haspopup="true" aria-expanded="false" aria-controls="slide-picker" aria-live="polite"></span>
-    <button type="button" id="next" aria-label="Next slide">→</button>
+    <button type="button" id="next" aria-label="Next slide"><span aria-hidden="true">→</span></button>
     <div id="slide-picker" class="slide-picker" role="group" aria-label="Choose a slide" hidden></div>
   </nav>
-  <script>
-    (() => {
-      const slides = [...document.querySelectorAll('.slide')];
-      let current = 0;
-      const counter = document.getElementById('counter');
-      const controls = document.querySelector('.controls');
-      const picker = document.getElementById('slide-picker');
-      const choices = slides.map((slide, index) => {
-        const heading = slide.querySelector('h1, h2, h3, blockquote, .statistic-value');
-        const label = heading?.textContent.trim().replace(/\s+/g, ' ').slice(0, 80) || `Slide ${index + 1}`;
-        const choice = document.createElement('button');
-        choice.type = 'button';
-        choice.className = 'slide-choice';
-        choice.textContent = `${index + 1}. ${label}`;
-        choice.setAttribute('aria-label', `Go to slide ${index + 1}: ${label}`);
-        choice.addEventListener('click', () => {
-          show(index);
-          setPickerOpen(false);
+  <aside id="fit-warning" class="fit-warning" role="alert" aria-live="assertive" hidden></aside>
+  <script>(() => {
+  const slides = [...document.querySelectorAll(".slide")];
+  let current = 0;
+  const counter = document.getElementById("counter");
+  const controls = document.querySelector(".controls");
+  const picker = document.getElementById("slide-picker");
+  const warning = document.getElementById("fit-warning");
+  const tolerance = 1.5;
+  let fitRecords = null;
+  let resizeFrame = 0;
+
+  const choices = slides.map((slide, index) => {
+    const heading = slide.querySelector("h1, h2, h3, blockquote, .statistic-value");
+    const label = heading?.textContent.trim().replace(/\s+/g, " ").slice(0, 80) || `Slide ${index + 1}`;
+    const choice = document.createElement("button");
+    choice.type = "button";
+    choice.className = "slide-choice";
+    choice.textContent = `${index + 1}. ${label}`;
+    choice.setAttribute("aria-label", `Go to slide ${index + 1}: ${label}`);
+    choice.addEventListener("click", () => {
+      show(index);
+      setPickerOpen(false);
+    });
+    picker.append(choice);
+    return choice;
+  });
+
+  function setPickerOpen(open) {
+    picker.hidden = !open;
+    counter.setAttribute("aria-expanded", String(open));
+  }
+
+  function show(index) {
+    current = Math.max(0, Math.min(index, slides.length - 1));
+    slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
+    choices.forEach((choice, i) => choice.setAttribute("aria-current", String(i === current)));
+    counter.textContent = `${current + 1} / ${slides.length}`;
+  }
+
+  function pixels(value) {
+    const parsed = Number.parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function fitTargets(group) {
+    const targets = [];
+    if (group.matches("[data-fit-field]")) targets.push(group);
+    targets.push(...group.querySelectorAll("[data-fit-field]"));
+    return targets.filter((node) => node.textContent.trim().length > 0);
+  }
+
+  function collectFitRecords() {
+    return slides.flatMap((slide, slideIndex) => {
+      const groups = [...slide.querySelectorAll("[data-fit-group]")];
+      if (slide.matches("[data-fit-group]")) groups.unshift(slide);
+      return groups.map((group) => {
+        const targets = fitTargets(group).map((node) => {
+          const base = pixels(getComputedStyle(node).fontSize);
+          const requestedMinimum = pixels(node.dataset.fitMin || String(base));
+          const minimum = Math.min(base, requestedMinimum || base);
+          return { node, base, minimum };
+        }).filter((target) => target.base > 0);
+        return {
+          slide,
+          slideIndex,
+          group,
+          boundary: group.dataset.fitBoundary || "slide-content",
+          targets,
+        };
+      }).filter((record) => record.targets.length > 0);
+    });
+  }
+
+  function paddedBounds(element) {
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const left = rect.left + pixels(style.borderLeftWidth) + pixels(style.paddingLeft);
+    const right = rect.right - pixels(style.borderRightWidth) - pixels(style.paddingRight);
+    const top = rect.top + pixels(style.borderTopWidth) + pixels(style.paddingTop);
+    const bottom = rect.bottom - pixels(style.borderBottomWidth) - pixels(style.paddingBottom);
+    return { left, right, top, bottom };
+  }
+
+  function slideContentBounds(slide) {
+    const bounds = paddedBounds(slide);
+    const footer = slide.querySelector(".slide-footer");
+    if (footer && getComputedStyle(footer).display !== "none") {
+      const gap = Math.max(8, slide.getBoundingClientRect().height * 0.012);
+      bounds.bottom = Math.min(bounds.bottom, footer.getBoundingClientRect().top - gap);
+    }
+    return bounds;
+  }
+
+  function boundsFor(record) {
+    const { slide, group, boundary, targets } = record;
+    if (boundary === "card") return paddedBounds(group);
+    if (boundary === "image-copy") {
+      const target = targets[0]?.node;
+      const parent = group.matches(".image-text") ? group : group.closest(".image-text");
+      if (!target || !parent) return slideContentBounds(slide);
+      const targetRect = target.getBoundingClientRect();
+      const parentBounds = paddedBounds(parent);
+      return {
+        left: targetRect.left,
+        right: targetRect.right,
+        top: parentBounds.top,
+        bottom: parentBounds.bottom,
+      };
+    }
+    if (boundary === "footer") {
+      const bounds = paddedBounds(slide);
+      bounds.bottom = group.getBoundingClientRect().bottom;
+      return bounds;
+    }
+    return slideContentBounds(slide);
+  }
+
+  function contentBounds(node) {
+    const rect = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    const bounds = {
+      left: rect.left - pixels(style.marginLeft),
+      right: rect.right + pixels(style.marginRight),
+      top: rect.top - pixels(style.marginTop),
+      bottom: rect.bottom + pixels(style.marginBottom),
+    };
+    if (node.scrollWidth > node.clientWidth + tolerance) {
+      bounds.right = Math.max(bounds.right, rect.left + node.clientLeft + node.scrollWidth);
+    }
+    if (node.scrollHeight > node.clientHeight + tolerance) {
+      bounds.bottom = Math.max(bounds.bottom, rect.top + node.clientTop + node.scrollHeight);
+    }
+    return bounds;
+  }
+
+  function overflows(bounds, region) {
+    return bounds.left < region.left - tolerance
+      || bounds.right > region.right + tolerance
+      || bounds.top < region.top - tolerance
+      || bounds.bottom > region.bottom + tolerance;
+  }
+
+  function groupFailures(record) {
+    const region = boundsFor(record);
+    return record.targets
+      .map((target) => ({ ...target, bounds: contentBounds(target.node) }))
+      .filter((target) => overflows(target.bounds, region));
+  }
+
+  function applyScale(record, scale) {
+    for (const target of record.targets) {
+      const size = Math.max(target.minimum, target.base * scale);
+      target.node.style.fontSize = `${size}px`;
+    }
+  }
+
+  function fitRecord(record) {
+    applyScale(record, 1);
+    if (groupFailures(record).length === 0) return null;
+
+    applyScale(record, 0);
+    if (groupFailures(record).length > 0) return overflowReport(record);
+
+    let fitting = 0;
+    let overflowing = 1;
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const middle = (fitting + overflowing) / 2;
+      applyScale(record, middle);
+      if (groupFailures(record).length === 0) fitting = middle;
+      else overflowing = middle;
+    }
+    applyScale(record, fitting);
+    return null;
+  }
+
+  function overflowReport(record) {
+    const failures = groupFailures(record);
+    const fields = new Set();
+    let excess = 0;
+    let minimumSize = Infinity;
+    const region = boundsFor(record);
+
+    for (const failure of failures) {
+      const field = failure.node.dataset.fitField || "text";
+      const listItems = ["UL", "OL"].includes(failure.node.tagName)
+        ? [...failure.node.children].filter((item) => overflows(contentBounds(item), region))
+        : [];
+      if (listItems.length > 0) {
+        listItems.forEach((item) => {
+          const itemIndex = [...failure.node.children].indexOf(item) + 1;
+          fields.add(`${field}, item ${itemIndex}`);
         });
-        picker.append(choice);
-        return choice;
-      });
-      function setPickerOpen(open) {
-        picker.hidden = !open;
-        counter.setAttribute('aria-expanded', String(open));
+      } else {
+        fields.add(field);
       }
-      function show(index) {
-        current = Math.max(0, Math.min(index, slides.length - 1));
-        slides.forEach((slide, i) => slide.classList.toggle('active', i === current));
-        choices.forEach((choice, i) => choice.setAttribute('aria-current', String(i === current)));
-        counter.textContent = `${current + 1} / ${slides.length}`;
+      excess = Math.max(
+        excess,
+        region.left - failure.bounds.left,
+        failure.bounds.right - region.right,
+        region.top - failure.bounds.top,
+        failure.bounds.bottom - region.bottom,
+        0,
+      );
+      minimumSize = Math.min(minimumSize, failure.minimum);
+    }
+
+    const layout = record.slide.className.split(/\s+/)
+      .find((className) => className.startsWith("layout-"))?.slice(7) || "unknown layout";
+    const fieldList = [...fields].slice(0, 5).join(", ");
+    const more = fields.size > 5 ? `, and ${fields.size - 5} more` : "";
+    return `Slide ${record.slideIndex + 1} (${layout}) — ${fieldList}${more}: exceeds its fit area by about ${Math.ceil(excess)} px at the minimum font size (${Math.floor(minimumSize)} px). Shorten the content or split it across slides.`;
+  }
+
+  function imageReports(slide, slideIndex) {
+    const layout = slide.className.split(/\s+/)
+      .find((className) => className.startsWith("layout-"))?.slice(7) || "unknown layout";
+    const reports = [];
+    for (const image of slide.querySelectorAll("img")) {
+      const field = image.dataset.fitImageField || "image";
+      if (!image.complete || image.naturalWidth === 0) {
+        reports.push(`Slide ${slideIndex + 1} (${layout}) — ${field}: image failed to load.`);
+        continue;
       }
-      controls.addEventListener('click', (event) => {
-        if (event.target.closest('button')) return;
-        setPickerOpen(picker.hidden);
-      });
-      document.addEventListener('click', (event) => {
-        if (picker.hidden || picker.contains(event.target)) return;
-        if (controls.contains(event.target) && !event.target.closest('button')) return;
-        setPickerOpen(false);
-      });
-      counter.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          event.stopPropagation();
-          setPickerOpen(picker.hidden);
-        }
-      });
-      document.getElementById('previous').addEventListener('click', () => show(current - 1));
-      document.getElementById('next').addEventListener('click', () => show(current + 1));
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !picker.hidden) { setPickerOpen(false); return; }
-        if (['ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); show(current + 1); }
-        if (['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); show(current - 1); }
-        if (event.key === 'Home') show(0);
-        if (event.key === 'End') show(slides.length - 1);
-      });
-      show(0);
-    })();
-  </script>
+      const region = image.closest(".image-text");
+      if (region && overflows(contentBounds(image), paddedBounds(region))) {
+        reports.push(`Slide ${slideIndex + 1} (${layout}) — ${field}: rendered image exceeds its image area.`);
+      }
+    }
+    return reports;
+  }
+
+  function displayWarnings(reports) {
+    warning.replaceChildren();
+    warning.hidden = reports.length === 0;
+    if (reports.length === 0) return;
+
+    const heading = document.createElement("strong");
+    heading.textContent = "Some slide content still overflows:";
+    const list = document.createElement("ul");
+    for (const report of reports) {
+      const item = document.createElement("li");
+      item.textContent = report;
+      list.append(item);
+    }
+    warning.append(heading, list);
+  }
+
+  function fitAllSlides() {
+    if (!fitRecords) fitRecords = collectFitRecords();
+    const reports = [];
+    for (const slide of slides) {
+      const wasActive = slide.classList.contains("active");
+      if (!wasActive) slide.classList.add("active");
+      const slideRecords = fitRecords
+        .filter((item) => item.slide === slide)
+        .sort((left, right) => Number(right.boundary === "footer") - Number(left.boundary === "footer"));
+      for (const record of slideRecords) {
+        const report = fitRecord(record);
+        if (report) reports.push(report);
+      }
+      reports.push(...imageReports(slide, slides.indexOf(slide)));
+      if (!wasActive) slide.classList.remove("active");
+    }
+    displayWarnings(reports);
+  }
+
+  function setPickerOpenFromControls(event) {
+    if (event.target.closest("button")) return;
+    setPickerOpen(picker.hidden);
+  }
+
+  controls.addEventListener("click", setPickerOpenFromControls);
+  document.addEventListener("click", (event) => {
+    if (picker.hidden || picker.contains(event.target)) return;
+    if (controls.contains(event.target) && !event.target.closest("button")) return;
+    setPickerOpen(false);
+  });
+  counter.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      event.stopPropagation();
+      setPickerOpen(picker.hidden);
+    }
+  });
+  document.getElementById("previous").addEventListener("click", () => show(current - 1));
+  document.getElementById("next").addEventListener("click", () => show(current + 1));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !picker.hidden) { setPickerOpen(false); return; }
+    if (["ArrowRight", "PageDown", " "].includes(event.key)) { event.preventDefault(); show(current + 1); }
+    if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); show(current - 1); }
+    if (event.key === "Home") show(0);
+    if (event.key === "End") show(slides.length - 1);
+  });
+
+  show(0);
+  const fontsReady = document.fonts?.ready || Promise.resolve();
+  const imagesReady = Promise.all([...document.images].map((image) => (
+    typeof image.decode === "function" ? image.decode().catch(() => undefined) : Promise.resolve()
+  )));
+  Promise.all([fontsReady, imagesReady]).then(fitAllSlides);
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(fitAllSlides);
+  });
+})();</script>
 </body>
 </html>

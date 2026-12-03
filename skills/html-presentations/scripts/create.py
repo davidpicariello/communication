@@ -41,6 +41,16 @@ def read_template(path: Path) -> dict:
     fields = metadata.get("fields")
     if not isinstance(fields, list) or any(not isinstance(field, dict) for field in fields):
         raise ValueError(f"{path.name}: 'fields' must be a list of mappings")
+    logo_slots = metadata.get("logo_slots", [])
+    if (
+        not isinstance(logo_slots, list)
+        or any(not isinstance(slot, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slot) for slot in logo_slots)
+        or len(logo_slots) != len(set(logo_slots))
+    ):
+        raise ValueError(f"{path.name}: 'logo_slots' must be a list of unique slot names")
+    for slot in logo_slots:
+        if f"{{{{logo:{slot}}}}}" not in metadata["body"]:
+            raise ValueError(f"{path.name}: logo slot '{slot}' is missing from the template body")
     for field in fields:
         if not isinstance(field.get("name"), str) or not field["name"].strip():
             raise ValueError(f"{path.name}: each field requires a non-empty string 'name'")
@@ -54,6 +64,7 @@ def read_template(path: Path) -> dict:
         except ValueError as error:
             raise ValueError(f"{path.name}: field '{field['name']}': {error}") from error
     metadata["body"] = metadata["body"].strip()
+    metadata["logo_slots"] = logo_slots
     metadata["id"] = path.stem
     return metadata
 
@@ -71,11 +82,19 @@ def render_field(field_type: str, value: object, field: dict) -> str:
     return get_field_type(field_type).render(value, field)
 
 
-def render_slide(template: dict, values: dict[str, object]) -> str:
+def render_slide(
+    template: dict,
+    values: dict[str, object],
+    *,
+    logo_html: str = "",
+    logo_position: str = "top-right",
+) -> str:
     body = str(template["body"])
     fields = template["fields"]
     assert isinstance(fields, list)
     replacements: dict[str, str] = {}
+    for slot in template.get("logo_slots", []):
+        replacements[f"{{{{logo:{slot}}}}}"] = logo_html if logo_position == slot else ""
     for field in fields:
         assert isinstance(field, dict)
         name = str(field["name"])
@@ -109,11 +128,59 @@ def validate_source(source: object) -> dict:
         raise ValueError("'brand' must be a non-empty string")
     if brand not in BRANDS:
         raise ValueError(f"'brand' must be one of: {', '.join(sorted(BRANDS))}")
+    available = {str(template["id"]): template for template in templates()}
+    logo_positions = list(
+        dict.fromkeys(
+            slot
+            for template in available.values()
+            for slot in template.get("logo_slots", [])
+        )
+    )
+    # TODO: Treat this as a generic presentation image, not inherently a logo;
+    # templates should be able to place any supplied image in their declared slots.
+    logo_source = source.get("logo", "")
+    image_field = {"name": "logo", "type": "image", "max_chars": 720}
+
+    def embed_logo(value: object, location: str) -> str:
+        if not isinstance(value, str) or not value:
+            raise ValueError(f"{location} must be a non-empty image path or data URI")
+        handler = get_field_type("image")
+        validated = handler.validate(value, image_field, location=location)
+        return render_field("image", validated, image_field)
+
+    embedded_logo: str | dict[str, str] = ""
+    if isinstance(logo_source, str):
+        if logo_source:
+            embedded_logo = embed_logo(logo_source, "Logo")
+    elif isinstance(logo_source, dict):
+        if not logo_source:
+            raise ValueError("'logo' theme-to-image object must not be empty")
+        if any(not isinstance(logo_theme, str) or logo_theme not in THEMES for logo_theme in logo_source):
+            raise ValueError(f"'logo' theme keys must be one of: {', '.join(sorted(THEMES))}")
+        embedded_logo = {
+            logo_theme: embed_logo(logo_path, f"Logo for theme '{logo_theme}'")
+            for logo_theme, logo_path in logo_source.items()
+        }
+        if theme not in embedded_logo:
+            raise ValueError(f"'logo' must provide an image for the active theme '{theme}'")
+    else:
+        raise ValueError("'logo' must be an image path, data URI, or theme-to-image object")
+    default_logo_position = logo_positions[0] if logo_positions else ""
+    logo_position = source.get("logo_position", default_logo_position)
+    if not isinstance(logo_position, str) or (
+        logo_position not in logo_positions and (logo_source or "logo_position" in source)
+    ):
+        choices = ", ".join(logo_positions)
+        raise ValueError(f"'logo_position' must be one of: {choices or '(none)'}")
+    logo_alt = source.get("logo_alt", "Organization logo")
+    if not isinstance(logo_alt, str) or not logo_alt.strip():
+        raise ValueError("'logo_alt' must be a non-empty string")
+    if len(logo_alt) > 120:
+        raise ValueError("'logo_alt' must be 120 characters or fewer")
     slides_source = source.get("slides")
     if not isinstance(slides_source, list) or not slides_source:
         raise ValueError("'slides' must be a non-empty array")
 
-    available = {str(template["id"]): template for template in templates()}
     slides = []
     for index, slide_source in enumerate(slides_source, start=1):
         if not isinstance(slide_source, dict):
@@ -145,15 +212,44 @@ def validate_source(source: object) -> dict:
             location = f"Slide {index} ({layout}) field '{name}'"
             normalized[name] = handler.validate(value, field, location=location)
         slides.append({"layout": layout, "values": normalized})
-    return {"title": title, "theme": theme, "size": size, "brand": brand, "slides": slides}
+    normalized_source = {
+        "title": title,
+        "theme": theme,
+        "size": size,
+        "brand": brand,
+        "logo": logo_source,
+        "logo_position": logo_position,
+        "logo_alt": logo_alt,
+        "slides": slides,
+    }
+    if embedded_logo:
+        normalized_source["_embedded_logo"] = embedded_logo
+    return normalized_source
 
 
 def render_source(source: dict) -> str:
     """Build a deck from validated source data, embedding its safe JSON source."""
     normalized = validate_source(source)
     available = {str(template["id"]): template for template in templates()}
+    logo_html = ""
+    embedded_logo = normalized.get("_embedded_logo", "")
+    logo_data = (
+        embedded_logo.get(normalized["theme"], "")
+        if isinstance(embedded_logo, dict)
+        else embedded_logo
+    )
+    if logo_data:
+        logo_html = (
+            f'<img class="slide-logo" src="{esc(logo_data)}" '
+            f'alt="{esc(normalized["logo_alt"])}">'
+        )
     rendered = [
-        render_slide(available[slide["layout"]], slide["values"])
+        render_slide(
+            available[slide["layout"]],
+            slide["values"],
+            logo_html=logo_html,
+            logo_position=normalized["logo_position"],
+        )
         for slide in normalized["slides"]
     ]
     source_data = dict(normalized)
@@ -281,7 +377,7 @@ def browser_runtime() -> str:
   function slideContentBounds(slide) {
     const bounds = paddedBounds(slide);
     const footer = slide.querySelector(".slide-footer");
-    if (footer && footer.textContent.trim() && getComputedStyle(footer).display !== "none") {
+    if (footer && getComputedStyle(footer).display !== "none") {
       const gap = Math.max(8, slide.getBoundingClientRect().height * 0.012);
       bounds.bottom = Math.min(bounds.bottom, footer.getBoundingClientRect().top - gap);
     }
@@ -532,9 +628,9 @@ def make_deck(
 {slides_html}
   </main>
   {source_html}  <nav class="controls" aria-label="Presentation controls">
-    <button type="button" id="previous" aria-label="Previous slide">←</button>
+    <button type="button" id="previous" aria-label="Previous slide"><span aria-hidden="true">←</span></button>
     <span id="counter" role="button" tabindex="0" aria-label="Choose a slide" aria-haspopup="true" aria-expanded="false" aria-controls="slide-picker" aria-live="polite"></span>
-    <button type="button" id="next" aria-label="Next slide">→</button>
+    <button type="button" id="next" aria-label="Next slide"><span aria-hidden="true">→</span></button>
     <div id="slide-picker" class="slide-picker" role="group" aria-label="Choose a slide" hidden></div>
   </nav>
   <aside id="fit-warning" class="fit-warning" role="alert" aria-live="assertive" hidden></aside>

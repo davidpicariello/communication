@@ -1,5 +1,8 @@
 name: Agenda / roadmap
 description: Preview the sections or topics covered in the presentation.
+logo_slots:
+  - top-right
+  - bottom-left
 fields:
   - name: title
     label: Slide title
@@ -30,9 +33,13 @@ fields:
     example: Department of Public Safety and Awareness and Concern
     max_chars: 160
 body: |
+  <div class="slide-logo-slot slide-logo-slot--top-right">{{logo:top-right}}</div>
   <div class="content-slide" data-fit-group="content" data-fit-boundary="slide-content">
-    <h2 data-fit-field="title" data-fit-min="30">{{title}}</h2>
+    <h2 class="logo-safe-heading" data-fit-field="title" data-fit-min="30">{{title}}</h2>
     <p class="intro" data-fit-field="intro" data-fit-min="16">{{intro}}</p>
     <ol class="agenda-list" data-fit-field="sections" data-fit-min="17">{{sections}}</ol>
   </div>
-  <footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer" data-fit-field="footer" data-fit-min="11">{{footer}}</footer>
+  <footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+    <span class="slide-footer-logo">{{logo:bottom-left}}</span>
+    <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">{{footer}}</span>
+  </footer>

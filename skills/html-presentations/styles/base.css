@@ -26,8 +26,14 @@ body {
   background: var(--background);
 }
 .slide.active { display: flex; flex-direction: column; }
-.slide-footer { position: absolute; bottom: 3%; left: 8%; right: 8%; color: var(--muted); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-.slide-footer:empty { display: none; }
+.slide-footer { position: absolute; bottom: 3%; left: 8%; right: 8%; display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.slide-footer:has(.slide-footer-logo:empty):has(.slide-footer-text:empty) { display: none; }
+.slide-footer-logo:empty, .slide-footer-text:empty { display: none; }
+.slide-footer-logo .slide-logo { display: block; width: auto; height: 46px; max-width: 100px; object-fit: contain; }
+.slide-footer-text { flex: 1; min-width: 0; }
+.slide-logo-slot--top-right { position: absolute; z-index: 2; top: 3%; right: 3%; display: grid; width: 18%; height: 13%; place-items: center; }
+.slide-logo-slot--top-right .slide-logo { width: 100%; max-width: 150px; height: 100%; max-height: 100px; object-fit: contain; }
+.slide:has(.slide-logo-slot--top-right .slide-logo) .logo-safe-heading { max-width: 78%; }
 h1, h2, h3, p, blockquote { margin-top: 0; }
 h1, h2, h3 { line-height: 1.08; letter-spacing: -0.035em; }
 h1 { max-width: 90%; font-size: 72px; }
@@ -64,6 +70,7 @@ p, li { line-height: 1.45; }
 .statistic-description { max-width: 75%; font-size: 30px; }
 .controls { position: fixed; z-index: 10; right: 20px; bottom: 18px; display: flex; align-items: center; gap: 12px; padding: 7px; border: 1px solid #ffffff30; border-radius: 999px; color: white; background: #111827d9; font: 14px/1 system-ui, sans-serif; }
 .controls button { width: 34px; height: 34px; border: 0; border-radius: 50%; color: white; background: #ffffff20; font-size: 20px; cursor: pointer; }
+.controls button > span { position: relative; top: -3px; }
 .controls button:hover, .controls button:focus-visible { background: var(--accent); outline: none; }
 .fit-warning { position: fixed; z-index: 20; top: 16px; left: 50%; width: min(720px, calc(100vw - 32px)); max-height: min(38vh, 320px); overflow: auto; transform: translateX(-50%); padding: 14px 18px; border: 2px solid #ffb4ab; border-radius: 12px; color: #fff; background: #641c24; box-shadow: 0 8px 28px #0008; font: 14px/1.45 system-ui, sans-serif; }
 .fit-warning[hidden] { display: none; }

@@ -1,3 +1,4 @@
+import base64
 import json
 import re
 import runpy
@@ -262,6 +263,96 @@ class BuilderTests(unittest.TestCase):
         embedded = deck.split('<script type="application/json" id="presentation-source">', 1)[1].split("</script>", 1)[0]
         self.assertEqual(json.loads(embedded), builder.validate_source(source))
 
+    def test_templates_declare_logo_slots_and_logo_round_trips(self):
+        templates = builder.templates()
+        logo_templates = [template for template in templates if template["logo_slots"]]
+        self.assertEqual(
+            [template["id"] for template in logo_templates],
+            [template["id"] for template in templates],
+        )
+        self.assertEqual(
+            list(dict.fromkeys(slot for template in logo_templates for slot in template["logo_slots"])),
+            ["top-right", "bottom-left"],
+        )
+
+        examples = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
+        source = examples["source_for_template"](logo_templates[0], "light", "widescreen", "default")
+        self.assertEqual(
+            source["logo"],
+            {
+                "dark": "assets/acme-inc-anvil-logo.svg",
+                "light": "assets/acme-inc-logo.svg",
+            },
+        )
+        for position in ("top-right", "bottom-left"):
+            with self.subTest(position=position):
+                source["logo_position"] = position
+                deck = builder.render_source(source)
+                self.assertIn("data:image/svg+xml;base64,", deck)
+                if position == "top-right":
+                    self.assertIn(
+                        '<div class="slide-logo-slot slide-logo-slot--top-right">'
+                        '<img class="slide-logo" src="data:image/svg+xml;base64,',
+                        deck,
+                    )
+                    self.assertIn('<span class="slide-footer-logo"></span>', deck)
+                else:
+                    self.assertIn(
+                        '<div class="slide-logo-slot slide-logo-slot--top-right"></div>',
+                        deck,
+                    )
+                    self.assertIn(
+                        '<span class="slide-footer-logo"><img class="slide-logo" '
+                        'src="data:image/svg+xml;base64,',
+                        deck,
+                    )
+
+                embedded = deck.split(
+                    '<script type="application/json" id="presentation-source">', 1
+                )[1].split("</script>", 1)[0]
+                embedded_source = json.loads(embedded)
+                self.assertIn("_embedded_logo", embedded_source)
+                self.assertEqual(set(embedded_source["_embedded_logo"]), {"light", "dark"})
+                with tempfile.TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    html_path = root / "deck.html"
+                    html_path.write_text(deck, encoding="utf-8")
+                    namespace = runpy.run_path(
+                        str(ROOT / "scripts" / "extract_source.py"),
+                        run_name="extract_source_test",
+                    )
+                    extracted_path = namespace["extract_source"](html_path, root / "sources")
+                    recovered = json.loads(extracted_path.read_text(encoding="utf-8"))
+                    self.assertTrue(
+                        all(
+                            uri.startswith("data:image/svg+xml;base64,")
+                            for uri in recovered["logo"].values()
+                        )
+                    )
+                    self.assertNotIn("_embedded_logo", recovered)
+                    regenerated = builder.render_source(recovered)
+                    self.assertIn(recovered["logo"]["light"], regenerated)
+
+    def test_example_logo_variant_matches_theme(self):
+        examples = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
+        template = next(item for item in builder.templates() if item["id"] == "title")
+        expected_titles = {
+            "light": "Acme Inc.",
+            "dark": "Acme Inc. anvil logo",
+        }
+        for theme, expected_title in expected_titles.items():
+            with self.subTest(theme=theme):
+                source = examples["source_for_template"](template, theme, "widescreen", "default")
+                deck = builder.render_source(source)
+                embedded = deck.split(
+                    '<script type="application/json" id="presentation-source">', 1
+                )[1].split("</script>", 1)[0]
+                source_data = json.loads(embedded)
+                active_logo = source_data["_embedded_logo"][theme]
+                self.assertIn(f'src="{active_logo}"', deck)
+                svg = base64.b64decode(active_logo.split(",", 1)[1]).decode("utf-8")
+                self.assertIn(f"<title id=\"title\">{expected_title}</title>", svg)
+
     def test_all_templates_support_optional_escaped_footers(self):
         examples = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
         for template in builder.templates():
@@ -272,17 +363,28 @@ class BuilderTests(unittest.TestCase):
                 source = examples["source_for_template"](template, "light", "widescreen", "default")
                 values = source["slides"][0]["values"]
                 values["footer"] = "Public <Safety> & Awareness"
-                self.assertIn(
-                    '<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer" '
-                    'data-fit-field="footer" data-fit-min="11">Public &lt;Safety&gt; &amp; Awareness</footer>',
-                    builder.render_source(source),
-                )
+                rendered = builder.render_source(source)
+                footer_text = 'data-fit-field="footer" data-fit-min="11">Public &lt;Safety&gt; &amp; Awareness</'
+                if template.get("logo_slots"):
+                    self.assertIn('<span class="slide-footer-logo"></span>', rendered)
+                    self.assertIn(footer_text + "span>", rendered)
+                else:
+                    self.assertIn(
+                        '<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer" '
+                        'data-fit-field="footer" data-fit-min="11">Public &lt;Safety&gt; &amp; Awareness</footer>',
+                        rendered,
+                    )
                 del values["footer"]
-                self.assertIn(
-                    '<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer" '
-                    'data-fit-field="footer" data-fit-min="11"></footer>',
-                    builder.render_source(source),
-                )
+                rendered = builder.render_source(source)
+                if template.get("logo_slots"):
+                    self.assertIn('<span class="slide-footer-text" data-fit-field="footer" data-fit-min="11"></span>', rendered)
+                    self.assertIn('<span class="slide-footer-logo"></span>', rendered)
+                else:
+                    self.assertIn(
+                        '<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer" '
+                        'data-fit-field="footer" data-fit-min="11"></footer>',
+                        rendered,
+                    )
 
     def test_validation_rejects_unknown_fields_and_invalid_bullets(self):
         source = self.example_source()

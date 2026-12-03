@@ -40,13 +40,26 @@ def source_for_template(template: dict, theme: str, size: str, brand: str) -> di
         else:
             values[name] = str(example)
 
-    return {
+    source = {
         "title": f"{template['name']} example",
         "theme": theme,
         "size": size,
         "brand": brand,
         "slides": [{"layout": template["id"], "values": values}],
     }
+    logo_slots = template.get("logo_slots", [])
+    if logo_slots:
+        source.update(
+            {
+                "logo": {
+                    "dark": "assets/acme-inc-anvil-logo.svg",
+                    "light": "assets/acme-inc-logo.svg",
+                },
+                "logo_alt": "Acme Inc. logo",
+                "logo_position": logo_slots[0],
+            }
+        )
+    return source
 
 
 def size_ratio(size_file: Path) -> tuple[float, float]:
