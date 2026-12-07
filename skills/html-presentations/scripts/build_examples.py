@@ -82,11 +82,20 @@ def build_variant_index(
     brand: str,
     size_file: Path,
 ) -> None:
-    """Create an offline gallery with scaled iframes for the generated decks."""
+    """Create an offline index with scaled previews for the generated decks."""
     ratio_width, ratio_height = size_ratio(size_file)
     frame_height = round(FRAME_WIDTH * ratio_height / ratio_width)
     scale = PREVIEW_WIDTH / FRAME_WIDTH
     preview_height = round(frame_height * scale)
+    alternate_theme = {"light": "dark", "dark": "light"}.get(theme)
+    theme_switch = ""
+    if alternate_theme in builder.THEMES:
+        target = f"../{size}-{alternate_theme}-{brand}/index.html"
+        theme_switch = (
+            f'<p class="theme-switch"><a href="{html.escape(target, quote=True)}">'
+            f'Switch to {alternate_theme.title()}</a></p>'
+        )
+    back_link = '<p class="back-link"><a href="../index.html">Back to Presentation Examples</a></p>'
     cards = []
     for template in templates:
         name = html.escape(str(template["name"]))
@@ -96,6 +105,7 @@ def build_variant_index(
   <header><h2>{name}</h2><p>{description}</p></header>
   <div class="preview" style="height:{preview_height}px">
     <iframe src="{layout}.html" title="{name} example" width="{FRAME_WIDTH}" height="{frame_height}" loading="lazy" style="width:{FRAME_WIDTH}px;height:{frame_height}px;transform:scale({scale:.6f})"></iframe>
+    <a class="preview-link" href="{layout}.html" aria-label="Open full-size {name} example"></a>
   </div>
   <a href="{layout}.html">Open full-size example</a>
 </article>''')
@@ -111,20 +121,25 @@ def build_variant_index(
     body {{ margin:0; padding:36px; color:#18202e; background:#edf0f6; font-family:system-ui,sans-serif; overflow:auto; }}
     main {{ width:max-content; }}
     h1 {{ margin:0 0 8px; font-size:36px; }}
-    .intro {{ margin:0 0 24px; color:#657187; }}
+    .theme-switch, .back-link {{ margin:0 0 12px; }}
+    .back-link {{ margin-bottom:24px; }}
     .grid {{ display:flex; flex-flow:row wrap; gap:24px; max-width:calc(100vw - 72px); }}
     .card {{ width:{CARD_WIDTH}px; padding:{CARD_PADDING}px; border-radius:16px; background:#fff; box-shadow:0 8px 30px #17203312; }}
     .card h2 {{ margin:0 0 8px; font-size:24px; }}
     .card header p {{ min-height:2.8em; margin:0; color:#657187; }}
     .preview {{ position:relative; width:{PREVIEW_WIDTH}px; margin:18px 0; overflow:hidden; outline:1px solid #dce2ed; background:#101522; }}
     .preview iframe {{ position:absolute; top:0; left:0; display:block; border:0; transform-origin:top left; }}
+    .preview-link {{ position:absolute; z-index:2; inset:0; display:block; }}
+    .preview-link:hover {{ background:#4a62d81a; }}
+    .preview-link:focus-visible {{ outline:3px solid #4a62d8; outline-offset:-3px; }}
     a {{ color:#4a62d8; font-weight:650; }}
   </style>
 </head>
 <body>
   <main>
     <h1>{html.escape(size.title())} · {html.escape(theme.title())} · {html.escape(brand.title())}</h1>
-    <p class="intro">Slide previews use a {FRAME_WIDTH}px iframe viewport with the aspect ratio from <code>styles/sizes/{html.escape(size)}.css</code>.</p>
+    {theme_switch}
+    {back_link}
     <div class="grid">{''.join(cards)}</div>
   </main>
 </body>
@@ -150,6 +165,7 @@ def build_root_index(output_dir: Path, variants: list[tuple[str, str, str, Path]
   <h3>{html.escape(label)}</h3>
   <div class="title-variant-preview" style="height:{preview_height}px">
     <iframe src="{variant}/title.html" title="{html.escape(label)} title slide" width="{FRAME_WIDTH}" height="{frame_height}" loading="lazy" style="width:{FRAME_WIDTH}px;height:{frame_height}px;transform:scale({scale:.6f})"></iframe>
+    <a class="preview-link" href="{variant}/index.html" aria-label="Show all slides for {html.escape(label, quote=True)}"></a>
   </div>
   <a href="{variant}/index.html">Show all slides</a>
 </article>''')
@@ -171,7 +187,10 @@ def build_root_index(output_dir: Path, variants: list[tuple[str, str, str, Path]
     .title-variant-card h2 {{ margin:0 0 12px; font-size:20px; }}
     .title-variant-preview {{ position:relative; width:{preview_width}px; overflow:hidden; outline:1px solid #dce2ed; background:#101522; }}
     .title-variant-preview iframe {{ position:absolute; top:0; left:0; display:block; border:0; transform-origin:top left; }}
-    .title-variant-card a {{ display:inline-block; margin-top:12px; color:#4a62d8; font-weight:650; }}
+    .title-variant-preview .preview-link {{ position:absolute; z-index:2; inset:0; display:block; }}
+    .title-variant-preview .preview-link:hover {{ background:#4a62d81a; }}
+    .title-variant-preview .preview-link:focus-visible {{ outline:3px solid #4a62d8; outline-offset:-3px; }}
+    .title-variant-card > a {{ display:inline-block; margin-top:12px; color:#4a62d8; font-weight:650; }}
     @media (max-width:1400px) {{ .title-variant-grid {{ grid-template-columns:repeat(2, {title_card_width}px); }} }}
     @media (max-width:720px) {{ body {{ padding:16px; }} main {{ margin:0; }} .title-variant-grid {{ grid-template-columns:{title_card_width}px; }} }}
   </style>

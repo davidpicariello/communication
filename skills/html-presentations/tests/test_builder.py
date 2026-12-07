@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = ROOT.parents[1]
 if str(ROOT) not in sys.path:
@@ -52,6 +54,43 @@ class BuilderTests(unittest.TestCase):
                 field_type = field.get("type")
                 values[field["name"]] = ["First", "Second"] if field_type == "bullets" else "" if field_type == "image" else "Example"
             self.assertNotIn("{{", builder.render_slide(template, values))
+
+    def test_template_index_and_template_files_stay_in_sync(self):
+        index_path = ROOT / "templates" / "index.yaml"
+        index = yaml.safe_load(index_path.read_text(encoding="utf-8"))
+        indexed_ids = index["templates"]
+        template_ids = {
+            path.stem
+            for path in (ROOT / "templates").glob("*.yaml")
+            if path.name != index_path.name
+        }
+        templates = builder.templates()
+        self.assertEqual(set(indexed_ids), template_ids)
+        self.assertEqual([template["id"] for template in templates], indexed_ids)
+        self.assertTrue(all("data-slide-label" in template["body"] for template in templates))
+
+        runtime = builder.browser_runtime()
+        self.assertIn('slide.querySelector("[data-slide-label]")', runtime)
+        self.assertNotIn(".statistic-value", runtime)
+
+    def test_template_loader_reports_both_directions_of_index_drift(self):
+        with tempfile.TemporaryDirectory() as directory:
+            template_dir = Path(directory)
+            template = "name: Layout\ndescription: A layout.\nfields: []\nbody: '<div></div>'\n"
+            (template_dir / "actual.yaml").write_text(template, encoding="utf-8")
+            (template_dir / "unlisted.yaml").write_text(template, encoding="utf-8")
+            (template_dir / "index.yaml").write_text(
+                "templates:\n  - actual\n  - missing\n",
+                encoding="utf-8",
+            )
+
+            with mock.patch.object(builder, "TEMPLATE_DIR", template_dir):
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "index entries without template files: missing; "
+                    "template files missing from index: unlisted",
+                ):
+                    builder.templates()
 
     def test_theme_and_size_names_come_from_stylesheets(self):
         self.assertEqual(builder.THEMES, {path.stem for path in (builder.STYLE_DIR / "themes").glob("*.css")})
@@ -116,17 +155,17 @@ class BuilderTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, message):
                         builder.read_template(path)
 
-    def test_example_builders_use_yaml_bullet_arrays_and_optional_flags(self):
+    def test_example_builder_uses_yaml_bullet_examples(self):
         examples = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
-        gallery = runpy.run_path(str(ROOT / "scripts" / "gallery.py"), run_name="gallery_test")
         for template in builder.templates():
             source = examples["source_for_template"](template, "light", "widescreen", "default")
             builder.render_source(source)
             for field in template["fields"]:
                 if field.get("type") == "bullets":
-                    self.assertEqual(gallery["example_text"](field), " · ".join(field["example"]))
-                if field.get("required") is False:
-                    self.assertIn("optional", gallery["field_details"](field))
+                    self.assertEqual(
+                        source["slides"][0]["values"][field["name"]],
+                        field["example"],
+                    )
 
     def test_build_examples_uses_all_themes_with_widescreen_default_brand(self):
         namespace = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
@@ -148,6 +187,20 @@ class BuilderTests(unittest.TestCase):
                 variant_dir = output_dir / f"widescreen-{theme}-default"
                 decks = [path for path in variant_dir.glob("*.html") if path.name != "index.html"]
                 self.assertEqual({path.stem for path in decks}, expected_layouts)
+                alternate_theme = {"light": "dark", "dark": "light"}.get(theme)
+                index_html = (variant_dir / "index.html").read_text(encoding="utf-8")
+                self.assertIn(
+                    'href="../index.html">Back to Presentation Examples</a>',
+                    index_html,
+                )
+                if alternate_theme in themes:
+                    self.assertIn(
+                        f'href="../widescreen-{alternate_theme}-default/index.html">'
+                        f"Switch to {alternate_theme.title()}</a>",
+                        index_html,
+                    )
+                else:
+                    self.assertNotIn("Switch to ", index_html)
                 for deck_path in decks:
                     deck = deck_path.read_text(encoding="utf-8")
                     self.assertIn(
@@ -162,19 +215,19 @@ class BuilderTests(unittest.TestCase):
                     self.assertEqual(source["brand"], "default")
                     self.assertEqual(source["theme"], theme)
 
-    def test_example_cleanup_preserves_only_gallery_index(self):
+    def test_example_cleanup_preserves_root_index(self):
         namespace = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
         with tempfile.TemporaryDirectory() as directory:
             output_dir = Path(directory) / "examples"
             (output_dir / "old-variant").mkdir(parents=True)
-            (output_dir / "index.html").write_text("gallery", encoding="utf-8")
+            (output_dir / "index.html").write_text("root index", encoding="utf-8")
             (output_dir / "old.html").write_text("old output", encoding="utf-8")
             (output_dir / "old-variant" / "old.html").write_text("old output", encoding="utf-8")
 
             namespace["clear_examples"](output_dir)
 
             self.assertEqual([path.name for path in output_dir.iterdir()], ["index.html"])
-            self.assertEqual((output_dir / "index.html").read_text(encoding="utf-8"), "gallery")
+            self.assertEqual((output_dir / "index.html").read_text(encoding="utf-8"), "root index")
 
     def test_variant_index_iframes_use_size_stylesheet_ratio(self):
         namespace = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
@@ -191,21 +244,28 @@ class BuilderTests(unittest.TestCase):
             index = (variant_dir / "index.html").read_text(encoding="utf-8")
 
         self.assertEqual(index.count("<iframe "), 10)
+        self.assertEqual(index.count('class="preview-link"'), 10)
+        self.assertIn(
+            'href="../standard-dark-default/index.html">Switch to Dark</a>',
+            index,
+        )
+        self.assertIn(
+            'class="preview-link" href="title.html" '
+            'aria-label="Open full-size Title slide example"',
+            index,
+        )
         self.assertIn("display:flex; flex-flow:row wrap; gap:24px; max-width:calc(100vw - 72px)", index)
         self.assertIn('width="1280" height="960"', index)
         self.assertIn("width:552px", index)
         self.assertIn("transform:scale(0.431250)", index)
+        self.assertNotIn("Slide previews use a", index)
 
     def test_root_index_previews_each_variant_title_slide_once(self):
         namespace = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
         with tempfile.TemporaryDirectory() as directory:
             output_dir = Path(directory)
             index_path = output_dir / "index.html"
-            index_path.write_text(
-                '<html><head><style></style></head><body><main class="gallery">'
-                '<div class="gallery-grid"></div></main></body></html>',
-                encoding="utf-8",
-            )
+            index_path.write_text("stale root index", encoding="utf-8")
             variants = [
                 ("standard", "light", "default", ROOT / "styles" / "sizes" / "standard.css"),
                 ("widescreen", "dark", "google", ROOT / "styles" / "sizes" / "widescreen.css"),
@@ -216,10 +276,20 @@ class BuilderTests(unittest.TestCase):
             index = index_path.read_text(encoding="utf-8")
 
         self.assertEqual(index.count("<iframe "), 2)
+        self.assertEqual(index.count('class="preview-link"'), 2)
         self.assertIn('src="standard-light-default/title.html"', index)
         self.assertIn('src="widescreen-dark-google/title.html"', index)
+        self.assertIn(
+            'class="preview-link" href="standard-light-default/index.html"',
+            index,
+        )
+        self.assertIn(
+            'class="preview-link" href="widescreen-dark-google/index.html"',
+            index,
+        )
         self.assertIn('href="standard-light-default/index.html">Show all slides</a>', index)
-        self.assertNotIn("gallery-grid", index)
+        self.assertIn("<h1>Presentation Examples</h1>", index)
+        self.assertNotIn("stale root index", index)
         self.assertNotIn("Open title slide", index)
 
     def test_user_text_is_escaped_and_line_breaks_render(self):
@@ -498,7 +568,7 @@ class BuilderTests(unittest.TestCase):
                 self.assertIn("data-fit-boundary=", rendered)
                 self.assertIn("data-fit-field=", rendered)
                 self.assertEqual(len(fields), len(minimums))
-                self.assertTrue(boundaries.issubset({"slide-content", "card", "image-copy", "footer"}))
+                self.assertTrue(boundaries.issubset({"slide-content", "region", "footer"}))
 
     def test_generated_deck_includes_bounded_browser_overflow_checks(self):
         deck = builder.render_source(self.example_source())
@@ -515,6 +585,10 @@ class BuilderTests(unittest.TestCase):
         self.assertIn("Shorten the content or split it across slides.", deck)
         self.assertIn('id="slide-picker"', deck)
         self.assertIn("const choices = slides.map", deck)
+        self.assertIn('slide.querySelector("[data-slide-label]")', deck)
+        self.assertIn('image.closest("[data-fit-image-region]")', deck)
+        self.assertNotIn(".image-text", builder.browser_runtime())
+        self.assertNotIn(".statistic-value", builder.browser_runtime())
         self.assertIn('if (event.target.closest("button")) return;', deck)
         self.assertIn('counter.addEventListener("keydown"', deck)
 

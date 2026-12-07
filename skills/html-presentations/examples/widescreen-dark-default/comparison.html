@@ -69,8 +69,11 @@ p, li { line-height: 1.45; }
 .comparison .column:first-child { border-top: 6px solid var(--accent); }
 .comparison .column:last-child { border-top: 6px solid var(--muted); }
 .image-text { display: grid; flex: 1; grid-template-columns: 1fr 1fr; align-items: center; gap: 6%; min-height: 0; }
-.image-text img { width: 100%; height: 100%; min-width: 0; min-height: 0; max-height: 100%; object-fit: contain; border-radius: var(--brand-radius, 12px); }
-.image-text p { font-size: 25px; }
+.image-text-image, .image-text-copy { align-self: stretch; min-width: 0; min-height: 0; }
+.image-text-image { display: grid; place-items: center; }
+.image-text-image img { width: 100%; height: 100%; min-width: 0; min-height: 0; max-height: 100%; object-fit: contain; border-radius: var(--brand-radius, 12px); }
+.image-text-copy { display: grid; align-items: center; }
+.image-text-copy p { font-size: 25px; }
 .quote-slide blockquote { max-width: 90%; margin: 0 0 1em; font-size: 48px; font-weight: 650; line-height: 1.2; }
 .attribution { color: var(--muted); font-size: 18px; }
 .statistic-value { margin-bottom: .15em; color: var(--accent); font-size: 88px; font-weight: 800; line-height: 1; }
@@ -115,15 +118,15 @@ body[data-brand="default"] {
 <section class="slide layout-comparison">
 <div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAiIGhlaWdodD0iMjUwIiB2aWV3Qm94PSIwIDAgMTUwIDI1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy4gYW52aWwgbG9nbzwvdGl0bGU+CiAgPGRlc2MgaWQ9ImRlc2NyaXB0aW9uIj5BIGZhbGxpbmcgY2hhcmNvYWwtZ3JheSBibGFja3NtaXRoJ3MgYW52aWwgd2l0aCBhIGxvbmcgdGFwZXJlZCBob3JuLCBhIG5hcnJvdyB3YWlzdCwgYW5kIGFuIGFyY2hlZCBiYXNlIGFib3ZlIHRoZSBBQ01FIEluYy4gd29yZG1hcmsuPC9kZXNjPgogIDxnIGFyaWEtaGlkZGVuPSJ0cnVlIj4KICAgIDxwYXRoIGQ9Ik0zMyAyNHY0Mk02MiAxMnYzM00xMDIgMjB2MzlNMTIzIDM5djQyIiBmaWxsPSJub25lIiBzdHJva2U9IiM5QUFGQzAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIyIi8+CgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoMTAgNzUgMTEyKSIgc3Ryb2tlPSIjNEM1NzY0IiBzdHJva2Utd2lkdGg9IjEuNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CiAgICAgIDwhLS0gQnJvYWQgd29ya2luZyBmYWNlIGFuZCBpdHMgbmFycm93IGJldmVsZWQgZWRnZS4gLS0+CiAgICAgIDxwYXRoIGQ9Im0yMiA3NyAxMy02aDYxbDEyIDYtMTMgNkgyMloiIGZpbGw9IiM5QTlGQTMiLz4KICAgICAgPHBhdGggZD0iTTIyIDc3aDczdjdIMjJaIiBmaWxsPSIjNjA2NjZCIi8+CiAgICAgIDwhLS0gQSBsb25nIGhvcm4gY3VydmVzIGJhY2sgaW50byB0aGUgc2hvdWxkZXIgb2YgdGhlIGFudmlsLiAtLT4KICAgICAgPHBhdGggZD0iTTk3IDcxQzExMSA3MSAxMjcgNzUgMTM4IDc5IDEyNiA4NyAxMTAgOTEgOTQgOTFaIiBmaWxsPSIjNzA3NjdCIi8+CiAgICAgIDxwYXRoIGQ9Ik05NyA3MUMxMTEgNzEgMTI3IDc1IDEzOCA3OSAxMjIgODEgMTA4IDc5IDk2IDc4WiIgZmlsbD0iI0E1QUFBRSIvPgogICAgICA8IS0tIENvbmNhdmUgc2hvdWxkZXJzIHRhcGVyIGludG8gdGhlIHdhaXN0LiAtLT4KICAgICAgPHBhdGggZD0iTTI0IDg0aDcxYy03IDEzLTkgMjItNiAzMSAzIDEwIDExIDE2IDE5IDE5bC0xIDEwSDg3Yy0yLTEyLTEwLTE4LTE5LTE4cy0xNyA2LTIwIDE4SDI3di0xMWMxNS01IDIzLTEyIDIzLTIxIDAtMTAtOS0yMC0yNi0yOFoiIGZpbGw9IiM2MjY4NkQiLz4KICAgICAgPCEtLSBTaGFkZWQgaGVlbCBhbmQgdGhlIHJlY2Vzc2VkIGFyY2ggYmV0d2VlbiB0aGUgZmVldC4gLS0+CiAgICAgIDxwYXRoIGQ9Ik0yNCA4NGgxMmMxNiAxMCAyMyAxOSAyMiAyOS0xIDExLTEyIDIwLTI2IDI1di01YzE1LTUgMTgtMTMgMTgtMjEgMC0xMC05LTIwLTI2LTI4WiIgZmlsbD0iIzM2M0M0MSIvPgogICAgICA8cGF0aCBkPSJNNDggMTQ0YzMtMTIgMTEtMTggMjAtMThzMTcgNiAxOSAxOGwtNSA1Yy0zLTEwLTgtMTUtMTUtMTUtNiAwLTExIDUtMTQgMTVaIiBmaWxsPSIjMkQzMzM4Ii8+CiAgICAgIDxwYXRoIGQ9Im0yNyAxMzMgNiA1aDIwbC01IDExSDI3bC03LTZ2LTdabTYwIDExaDIwbDYtNXY5bC03IDZIODNaIiBmaWxsPSIjNDU0QjUwIi8+CiAgICAgIDxwYXRoIGQ9Im0yMCAxMzYgNy0zIDYgNS02IDVabTc1LTIgMTMgMCA1IDUtNiA1SDg3WiIgZmlsbD0iIzkyOTg5RCIvPgogICAgPC9nPgoKICAgIDwhLS0gTWF0Y2ggdGhlIG9yaWdpbmFsIGxvZ28ncyBjdXN0b20gdmVjdG9yIGxldHRlcmluZyBhbmQgc2lnbmF0dXJlLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0zIDE2Nykgc2NhbGUoLjY4KSI+CiAgICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iI0YxRjRGQiIvPgogICAgICA8cGF0aCBkPSJtNzEgNDQgMjUgNjJIODFMNjQgNjNaIiBmaWxsPSIjRjFGNEZCIi8+CiAgICAgIDxwYXRoIGQ9Ik01NCA4NGgyNmw1IDEySDQ5WiIgZmlsbD0iIzAwOUU5NSIvPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYgMCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0YxRjRGQiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIj4KICAgICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICAgIDxwYXRoIGQ9Ik0xNTIgODJWNTRsMTIgMTYgMTItMTZ2MjgiLz4KICAgICAgICA8cGF0aCBkPSJNMjEyIDU1aC0yMnYyNWgyMm0tMjItMTNoMTgiLz4KICAgICAgPC9nPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYgMCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E1QUZDMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgICAgIDxwYXRoIGQ9Ik0xMTkgOTZ2OW04IDB2LTlsNyA5di05bTE1IDFjLTEtMS0yLTEtMy0xLTMgMC00IDItNCA0LjVzMSA0LjUgNCA0LjVjMSAwIDIgMCAzLTEiLz4KICAgICAgPC9nPgogICAgICA8Y2lyY2xlIGN4PSIxMzkiIGN5PSIxMDQiIHI9IjEuMSIgZmlsbD0iI0E1QUZDMiIvPgogICAgICA8cGF0aCBkPSJNMTUzIDEwMWg0MyIgc3Ryb2tlPSIjMDA5RTk1IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPC9nPgogIDwvZz4KPC9zdmc+Cg==" alt="Acme Inc. logo"></div>
 <div class="content-slide">
-  <h2 class="logo-safe-heading" data-fit-group="heading" data-fit-boundary="slide-content" data-fit-field="title" data-fit-min="30">Where should we start?</h2>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-group="heading" data-fit-boundary="slide-content" data-fit-field="title" data-fit-min="30">Where should we start?</h2>
   <div class="columns comparison">
-    <article class="column" data-fit-group="left-column" data-fit-boundary="card">
+    <article class="column" data-fit-group="left-column" data-fit-boundary="region">
       <h3 data-fit-field="left_heading" data-fit-min="22">Quick-build pilots</h3>
       <ul class="bullet-list" data-fit-field="left_bullets" data-fit-min="16"><li>Quick pilots with paint and flexible posts</li>
 <li>Learn from community feedback</li>
 <li>Adjust before permanent construction</li></ul>
     </article>
-    <article class="column" data-fit-group="right-column" data-fit-boundary="card">
+    <article class="column" data-fit-group="right-column" data-fit-boundary="region">
       <h3 data-fit-field="right_heading" data-fit-min="22">Capital projects</h3>
       <ul class="bullet-list" data-fit-field="right_bullets" data-fit-min="16"><li>Deliver permanent street redesigns</li>
 <li>Coordinate utilities and construction</li>
@@ -157,8 +160,8 @@ body[data-brand="default"] {
   let resizeFrame = 0;
 
   const choices = slides.map((slide, index) => {
-    const heading = slide.querySelector("h1, h2, h3, blockquote, .statistic-value");
-    const label = heading?.textContent.trim().replace(/\s+/g, " ").slice(0, 80) || `Slide ${index + 1}`;
+    const labelElement = slide.querySelector("[data-slide-label]");
+    const label = labelElement?.textContent.trim().replace(/\s+/g, " ").slice(0, 80) || `Slide ${index + 1}`;
     const choice = document.createElement("button");
     choice.type = "button";
     choice.className = "slide-choice";
@@ -230,7 +233,7 @@ body[data-brand="default"] {
 
   function slideContentBounds(slide) {
     const bounds = paddedBounds(slide);
-    const footer = slide.querySelector(".slide-footer");
+    const footer = slide.querySelector('[data-fit-boundary="footer"]');
     if (footer && getComputedStyle(footer).display !== "none") {
       const gap = Math.max(8, slide.getBoundingClientRect().height * 0.012);
       bounds.bottom = Math.min(bounds.bottom, footer.getBoundingClientRect().top - gap);
@@ -239,21 +242,8 @@ body[data-brand="default"] {
   }
 
   function boundsFor(record) {
-    const { slide, group, boundary, targets } = record;
-    if (boundary === "card") return paddedBounds(group);
-    if (boundary === "image-copy") {
-      const target = targets[0]?.node;
-      const parent = group.matches(".image-text") ? group : group.closest(".image-text");
-      if (!target || !parent) return slideContentBounds(slide);
-      const targetRect = target.getBoundingClientRect();
-      const parentBounds = paddedBounds(parent);
-      return {
-        left: targetRect.left,
-        right: targetRect.right,
-        top: parentBounds.top,
-        bottom: parentBounds.bottom,
-      };
-    }
+    const { slide, group, boundary } = record;
+    if (boundary === "region") return paddedBounds(group);
     if (boundary === "footer") {
       const bounds = paddedBounds(slide);
       bounds.bottom = group.getBoundingClientRect().bottom;
@@ -368,7 +358,7 @@ body[data-brand="default"] {
         reports.push(`Slide ${slideIndex + 1} (${layout}) — ${field}: image failed to load.`);
         continue;
       }
-      const region = image.closest(".image-text");
+      const region = image.closest("[data-fit-image-region]");
       if (region && overflows(contentBounds(image), paddedBounds(region))) {
         reports.push(`Slide ${slideIndex + 1} (${layout}) — ${field}: rendered image exceeds its image area.`);
       }

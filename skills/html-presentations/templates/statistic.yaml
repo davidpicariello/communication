@@ -31,7 +31,7 @@ fields:
 body: |
   <div class="slide-logo-slot slide-logo-slot--top-right">{{logo:top-right}}</div>
   <div class="statistic-slide" data-fit-group="statistic" data-fit-boundary="slide-content">
-    <p class="statistic-value logo-safe-heading" data-fit-field="value" data-fit-min="40">{{value}}</p>
+    <p class="statistic-value logo-safe-heading" data-slide-label data-fit-field="value" data-fit-min="40">{{value}}</p>
     <p class="statistic-description" data-fit-field="description" data-fit-min="18">{{description}}</p>
     <p class="attribution" data-fit-field="source" data-fit-min="14">{{source}}</p>
   </div>

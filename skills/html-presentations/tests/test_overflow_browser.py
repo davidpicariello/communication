@@ -106,6 +106,79 @@ window.addEventListener("load", () => setTimeout(() => {
         self.assertGreater(probe["initial"][1], probe["after"])
         self.assertGreaterEqual(probe["after"], 17)
 
+    def test_image_stays_within_its_declared_cell_and_outside_copy(self):
+        source = {
+            "title": "Image region browser test",
+            "brand": "default",
+            "size": "widescreen",
+            "slides": [
+                {
+                    "layout": "image-text",
+                    "values": {
+                        "title": "A clear image and explanation",
+                        "image": "assets/stop-sign.svg",
+                        "alt": "A stop sign",
+                        "content": "Clear visual guidance supports safer, more predictable streets.",
+                    },
+                }
+            ],
+        }
+        deck = render_source(source)
+        probe_script = r"""
+<script>
+window.addEventListener("load", () => setTimeout(() => {
+  const image = document.querySelector(".image-text img");
+  const region = image.closest("[data-fit-image-region]");
+  const copy = document.querySelector(".image-text-copy");
+  const imageRect = image.getBoundingClientRect();
+  const regionRect = region.getBoundingClientRect();
+  const copyRect = copy.getBoundingClientRect();
+  document.body.dataset.imageProbe = JSON.stringify({
+    loaded: image.complete && image.naturalWidth > 0,
+    inside: imageRect.left >= regionRect.left - 1
+      && imageRect.right <= regionRect.right + 1
+      && imageRect.top >= regionRect.top - 1
+      && imageRect.bottom <= regionRect.bottom + 1,
+    separated: imageRect.right <= copyRect.left + 1
+      || copyRect.right <= imageRect.left + 1,
+    warning: document.getElementById("fit-warning").textContent
+  });
+}, 100));
+</script>
+"""
+        deck = deck.replace("</body>", f"{probe_script}</body>")
+
+        with tempfile.TemporaryDirectory(dir=REPOSITORY_ROOT, prefix=".image-region-browser-test-") as directory:
+            deck_path = Path(directory) / "image-region-test.html"
+            deck_path.write_text(deck, encoding="utf-8")
+            result = subprocess.run(
+                [
+                    BROWSER,
+                    "--headless",
+                    "--no-sandbox",
+                    "--disable-gpu",
+                    "--disable-dev-shm-usage",
+                    "--run-all-compositor-stages-before-draw",
+                    "--virtual-time-budget=5000",
+                    "--window-size=1280,720",
+                    "--dump-dom",
+                    deck_path.as_uri(),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=45,
+                check=False,
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        probe_match = re.search(r'data-image-probe="([^"]+)"', result.stdout)
+        self.assertIsNotNone(probe_match, result.stdout[-4000:])
+        probe = json.loads(html.unescape(probe_match.group(1)))
+        self.assertTrue(probe["loaded"])
+        self.assertTrue(probe["inside"])
+        self.assertTrue(probe["separated"])
+        self.assertNotIn("image exceeds its image area", probe["warning"])
+
 
 if __name__ == "__main__":
     unittest.main()

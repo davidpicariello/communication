@@ -51,13 +51,13 @@ fields:
 body: |
   <div class="slide-logo-slot slide-logo-slot--top-right">{{logo:top-right}}</div>
   <div class="content-slide">
-    <h2 class="logo-safe-heading" data-fit-group="heading" data-fit-boundary="slide-content" data-fit-field="title" data-fit-min="30">{{title}}</h2>
+    <h2 class="logo-safe-heading" data-slide-label data-fit-group="heading" data-fit-boundary="slide-content" data-fit-field="title" data-fit-min="30">{{title}}</h2>
     <div class="columns comparison">
-      <article class="column" data-fit-group="left-column" data-fit-boundary="card">
+      <article class="column" data-fit-group="left-column" data-fit-boundary="region">
         <h3 data-fit-field="left_heading" data-fit-min="22">{{left_heading}}</h3>
         <ul class="bullet-list" data-fit-field="left_bullets" data-fit-min="16">{{left_bullets}}</ul>
       </article>
-      <article class="column" data-fit-group="right-column" data-fit-boundary="card">
+      <article class="column" data-fit-group="right-column" data-fit-boundary="region">
         <h3 data-fit-field="right_heading" data-fit-min="22">{{right_heading}}</h3>
         <ul class="bullet-list" data-fit-field="right_bullets" data-fit-min="16">{{right_bullets}}</ul>
       </article>

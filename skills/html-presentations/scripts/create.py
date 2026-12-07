@@ -70,12 +70,45 @@ def read_template(path: Path) -> dict:
 
 
 def templates() -> list[dict]:
-    result = [read_template(path) for path in sorted(TEMPLATE_DIR.glob("*.yaml"))]
-    if not result:
+    index_path = TEMPLATE_DIR / "index.yaml"
+    try:
+        index = yaml.safe_load(index_path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise ValueError(f"Could not read template index {index_path}: {error}") from error
+    except yaml.YAMLError as error:
+        raise ValueError(f"Invalid template index {index_path.name}: {error}") from error
+
+    if not isinstance(index, dict):
+        raise ValueError(f"{index_path.name}: template index must be a mapping")
+    template_ids = index.get("templates")
+    if not isinstance(template_ids, list) or any(
+        not isinstance(template_id, str) or not template_id.strip()
+        for template_id in template_ids
+    ):
+        raise ValueError(f"{index_path.name}: 'templates' must be a list of non-empty IDs")
+    if len(template_ids) != len(set(template_ids)):
+        raise ValueError(f"{index_path.name}: 'templates' must not contain duplicate IDs")
+
+    paths = {
+        path.stem: path
+        for path in TEMPLATE_DIR.glob("*.yaml")
+        if path.name != index_path.name
+    }
+    if not paths:
         raise RuntimeError(f"No YAML templates found in {TEMPLATE_DIR}")
-    preferred_order = ["title", "agenda", "section", "text-bullets", "two-column", "comparison", "timeline", "image-text", "quote", "statistic"]
-    rank = {name: index for index, name in enumerate(preferred_order)}
-    return sorted(result, key=lambda item: rank.get(str(item["id"]), len(rank)))
+    indexed_ids = set(template_ids)
+    available_ids = set(paths)
+    missing_files = sorted(indexed_ids - available_ids)
+    missing_entries = sorted(available_ids - indexed_ids)
+    if missing_files or missing_entries:
+        problems = []
+        if missing_files:
+            problems.append(f"index entries without template files: {', '.join(missing_files)}")
+        if missing_entries:
+            problems.append(f"template files missing from index: {', '.join(missing_entries)}")
+        raise ValueError(f"{index_path.name} is out of sync: {'; '.join(problems)}")
+
+    return [read_template(paths[template_id]) for template_id in template_ids]
 
 
 def render_field(field_type: str, value: object, field: dict) -> str:
@@ -303,8 +336,8 @@ def browser_runtime() -> str:
   let resizeFrame = 0;
 
   const choices = slides.map((slide, index) => {
-    const heading = slide.querySelector("h1, h2, h3, blockquote, .statistic-value");
-    const label = heading?.textContent.trim().replace(/\s+/g, " ").slice(0, 80) || `Slide ${index + 1}`;
+    const labelElement = slide.querySelector("[data-slide-label]");
+    const label = labelElement?.textContent.trim().replace(/\s+/g, " ").slice(0, 80) || `Slide ${index + 1}`;
     const choice = document.createElement("button");
     choice.type = "button";
     choice.className = "slide-choice";
@@ -376,7 +409,7 @@ def browser_runtime() -> str:
 
   function slideContentBounds(slide) {
     const bounds = paddedBounds(slide);
-    const footer = slide.querySelector(".slide-footer");
+    const footer = slide.querySelector('[data-fit-boundary="footer"]');
     if (footer && getComputedStyle(footer).display !== "none") {
       const gap = Math.max(8, slide.getBoundingClientRect().height * 0.012);
       bounds.bottom = Math.min(bounds.bottom, footer.getBoundingClientRect().top - gap);
@@ -385,21 +418,8 @@ def browser_runtime() -> str:
   }
 
   function boundsFor(record) {
-    const { slide, group, boundary, targets } = record;
-    if (boundary === "card") return paddedBounds(group);
-    if (boundary === "image-copy") {
-      const target = targets[0]?.node;
-      const parent = group.matches(".image-text") ? group : group.closest(".image-text");
-      if (!target || !parent) return slideContentBounds(slide);
-      const targetRect = target.getBoundingClientRect();
-      const parentBounds = paddedBounds(parent);
-      return {
-        left: targetRect.left,
-        right: targetRect.right,
-        top: parentBounds.top,
-        bottom: parentBounds.bottom,
-      };
-    }
+    const { slide, group, boundary } = record;
+    if (boundary === "region") return paddedBounds(group);
     if (boundary === "footer") {
       const bounds = paddedBounds(slide);
       bounds.bottom = group.getBoundingClientRect().bottom;
@@ -514,7 +534,7 @@ def browser_runtime() -> str:
         reports.push(`Slide ${slideIndex + 1} (${layout}) — ${field}: image failed to load.`);
         continue;
       }
-      const region = image.closest(".image-text");
+      const region = image.closest("[data-fit-image-region]");
       if (region && overflows(contentBounds(image), paddedBounds(region))) {
         reports.push(`Slide ${slideIndex + 1} (${layout}) — ${field}: rendered image exceeds its image area.`);
       }

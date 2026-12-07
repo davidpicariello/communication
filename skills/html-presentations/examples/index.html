@@ -15,7 +15,10 @@
     .title-variant-card h2 { margin:0 0 12px; font-size:20px; }
     .title-variant-preview { position:relative; width:288px; overflow:hidden; outline:1px solid #dce2ed; background:#101522; }
     .title-variant-preview iframe { position:absolute; top:0; left:0; display:block; border:0; transform-origin:top left; }
-    .title-variant-card a { display:inline-block; margin-top:12px; color:#4a62d8; font-weight:650; }
+    .title-variant-preview .preview-link { position:absolute; z-index:2; inset:0; display:block; }
+    .title-variant-preview .preview-link:hover { background:#4a62d81a; }
+    .title-variant-preview .preview-link:focus-visible { outline:3px solid #4a62d8; outline-offset:-3px; }
+    .title-variant-card > a { display:inline-block; margin-top:12px; color:#4a62d8; font-weight:650; }
     @media (max-width:1400px) { .title-variant-grid { grid-template-columns:repeat(2, 320px); } }
     @media (max-width:720px) { body { padding:16px; } main { margin:0; } .title-variant-grid { grid-template-columns:320px; } }
   </style>
@@ -28,12 +31,14 @@
   <h3>Widescreen · Dark · Default</h3>
   <div class="title-variant-preview" style="height:162px">
     <iframe src="widescreen-dark-default/title.html" title="Widescreen · Dark · Default title slide" width="1280" height="720" loading="lazy" style="width:1280px;height:720px;transform:scale(0.225000)"></iframe>
+    <a class="preview-link" href="widescreen-dark-default/index.html" aria-label="Show all slides for Widescreen · Dark · Default"></a>
   </div>
   <a href="widescreen-dark-default/index.html">Show all slides</a>
 </article><article class="title-variant-card">
   <h3>Widescreen · Light · Default</h3>
   <div class="title-variant-preview" style="height:162px">
     <iframe src="widescreen-light-default/title.html" title="Widescreen · Light · Default title slide" width="1280" height="720" loading="lazy" style="width:1280px;height:720px;transform:scale(0.225000)"></iframe>
+    <a class="preview-link" href="widescreen-light-default/index.html" aria-label="Show all slides for Widescreen · Light · Default"></a>
   </div>
   <a href="widescreen-light-default/index.html">Show all slides</a>
 </article></div>

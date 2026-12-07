@@ -26,7 +26,7 @@ body: |
   <div class="slide-logo-slot slide-logo-slot--top-right">{{logo:top-right}}</div>
   <div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
     <p class="eyebrow" data-fit-field="section label" data-fit-min="12">Next section</p>
-    <h1 class="logo-safe-heading" data-fit-field="title" data-fit-min="34">{{title}}</h1>
+    <h1 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">{{title}}</h1>
     <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">{{subtitle}}</p>
   </div>
   <footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">

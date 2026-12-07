@@ -35,7 +35,7 @@ fields:
 body: |
   <div class="slide-logo-slot slide-logo-slot--top-right">{{logo:top-right}}</div>
   <div class="content-slide" data-fit-group="content" data-fit-boundary="slide-content">
-    <h2 class="logo-safe-heading" data-fit-field="title" data-fit-min="30">{{title}}</h2>
+    <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="30">{{title}}</h2>
     <p class="intro" data-fit-field="intro" data-fit-min="16">{{intro}}</p>
     <ol class="agenda-list" data-fit-field="sections" data-fit-min="17">{{sections}}</ol>
   </div>
