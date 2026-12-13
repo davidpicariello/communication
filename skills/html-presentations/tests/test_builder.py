@@ -96,7 +96,31 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual(builder.THEMES, {path.stem for path in (builder.STYLE_DIR / "themes").glob("*.css")})
         self.assertEqual(builder.SIZES, {path.stem for path in (builder.STYLE_DIR / "sizes").glob("*.css")})
         self.assertEqual(builder.BRANDS, {path.stem for path in (builder.STYLE_DIR / "brands").glob("*.css")})
+        self.assertEqual(
+            builder.BACKGROUND_PATTERNS,
+            {"none"} | {path.stem for path in (builder.STYLE_DIR / "patterns").glob("*.css")},
+        )
         self.assertIn("default", builder.BRANDS)
+
+    def test_slide_theme_inherits_and_overrides_presentation_theme(self):
+        source = self.example_source()
+        source["theme"] = "light"
+        source["slides"][1]["theme"] = "dark"
+
+        normalized = builder.validate_source(source)
+        self.assertNotIn("theme", normalized["slides"][0])
+        self.assertEqual(normalized["slides"][1]["theme"], "dark")
+
+        deck = builder.render_source(source)
+        self.assertIn('<body data-theme="light" data-brand="default">', deck)
+        self.assertIn('class="slide layout-title" data-theme="light"', deck)
+        self.assertIn('class="slide layout-comparison" data-theme="dark"', deck)
+        self.assertIn('.slide[data-theme="light"]', deck)
+        self.assertIn('.slide[data-theme="dark"]', deck)
+
+        source["slides"][1]["theme"] = "sepia"
+        with self.assertRaisesRegex(ValueError, "Slide 2 'theme' must be one of"):
+            builder.validate_source(source)
 
     def test_all_template_fields_have_examples(self):
         for template in builder.templates():
@@ -127,6 +151,8 @@ class BuilderTests(unittest.TestCase):
         self.assertIsInstance(subtitle["max_chars"], int)
         self.assertIn('<div class="title-slide" data-fit-group="hero"', template["body"])
         self.assertIn('data-fit-field="title" data-fit-min="34"', template["body"])
+        section = builder.read_template(ROOT / "templates" / "section.yaml")
+        self.assertIn("<h2 class=\"logo-safe-heading\"", section["body"])
         self.assertFalse(list((ROOT / "templates").glob("*.html")))
 
     def test_yaml_loader_rejects_unsafe_tags_and_invalid_templates(self):
@@ -167,130 +193,140 @@ class BuilderTests(unittest.TestCase):
                         field["example"],
                     )
 
-    def test_build_examples_uses_all_themes_with_widescreen_default_brand(self):
-        namespace = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
-        themes = {path.stem for path in (ROOT / "styles" / "themes").glob("*.css")}
-        expected_dirs = {f"widescreen-{theme}-default" for theme in themes}
+    def test_showcase_source_groups_theme_layout_and_background_examples(self):
+        source = json.loads(
+            (ROOT / "examples" / "showcase.json").read_text(encoding="utf-8")
+        )
+        template_ids = [template["id"] for template in builder.templates()]
+        slides = source["slides"]
+        layout_start = 5
+        background_intro_index = layout_start + len(template_ids)
+        layout_slides = slides[layout_start:background_intro_index]
+        background_slides = slides[background_intro_index + 1 :]
+        layouts = [slide["layout"] for slide in layout_slides]
+        effective_themes = [
+            slide.get("theme", source["theme"]) for slide in slides
+        ]
 
-        with tempfile.TemporaryDirectory() as directory:
-            with mock.patch.dict(namespace["main"].__globals__, {"ROOT": Path(directory)}):
-                with mock.patch("builtins.print"):
-                    namespace["main"]()
-
-            output_dir = Path(directory) / "examples"
-            actual_dirs = {path.name for path in output_dir.iterdir() if path.is_dir()}
-            self.assertEqual(actual_dirs, expected_dirs)
-            self.assertTrue((output_dir / "index.html").is_file())
-
-            expected_layouts = {str(template["id"]) for template in builder.templates()}
-            for theme in themes:
-                variant_dir = output_dir / f"widescreen-{theme}-default"
-                decks = [path for path in variant_dir.glob("*.html") if path.name != "index.html"]
-                self.assertEqual({path.stem for path in decks}, expected_layouts)
-                alternate_theme = {"light": "dark", "dark": "light"}.get(theme)
-                index_html = (variant_dir / "index.html").read_text(encoding="utf-8")
-                self.assertIn(
-                    'href="../index.html">Back to Presentation Examples</a>',
-                    index_html,
-                )
-                if alternate_theme in themes:
-                    self.assertIn(
-                        f'href="../widescreen-{alternate_theme}-default/index.html">'
-                        f"Switch to {alternate_theme.title()}</a>",
-                        index_html,
-                    )
-                else:
-                    self.assertNotIn("Switch to ", index_html)
-                for deck_path in decks:
-                    deck = deck_path.read_text(encoding="utf-8")
-                    self.assertIn(
-                        f'<body data-theme="{theme}" data-brand="default">',
-                        deck,
-                    )
-                    embedded = deck.split(
-                        '<script type="application/json" id="presentation-source">', 1
-                    )[1].split("</script>", 1)[0]
-                    source = json.loads(embedded)
-                    self.assertEqual(source["size"], "widescreen")
-                    self.assertEqual(source["brand"], "default")
-                    self.assertEqual(source["theme"], theme)
-
-    def test_example_cleanup_preserves_root_index(self):
-        namespace = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
-        with tempfile.TemporaryDirectory() as directory:
-            output_dir = Path(directory) / "examples"
-            (output_dir / "old-variant").mkdir(parents=True)
-            (output_dir / "index.html").write_text("root index", encoding="utf-8")
-            (output_dir / "old.html").write_text("old output", encoding="utf-8")
-            (output_dir / "old-variant" / "old.html").write_text("old output", encoding="utf-8")
-
-            namespace["clear_examples"](output_dir)
-
-            self.assertEqual([path.name for path in output_dir.iterdir()], ["index.html"])
-            self.assertEqual((output_dir / "index.html").read_text(encoding="utf-8"), "root index")
-
-    def test_variant_index_iframes_use_size_stylesheet_ratio(self):
-        namespace = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
-        with tempfile.TemporaryDirectory() as directory:
-            variant_dir = Path(directory)
-            namespace["build_variant_index"](
-                variant_dir,
-                builder.templates(),
-                "light",
-                "standard",
-                "default",
-                ROOT / "styles" / "sizes" / "standard.css",
+        self.assertEqual(slides[0]["layout"], "title")
+        self.assertEqual(slides[0]["values"]["title"], source["title"])
+        self.assertIn("themes, slide layouts", slides[0]["values"]["subtitle"])
+        self.assertEqual(slides[1]["layout"], "section")
+        self.assertNotIn(
+            "There are themes: light and dark. The next slides show each one.",
+            json.dumps(slides[1]),
+        )
+        self.assertEqual(
+            [slide["theme"] for slide in slides[2:4]],
+            ["light", "dark"],
+        )
+        self.assertEqual(slides[4]["layout"], "section")
+        self.assertEqual(slides[4]["values"]["title"], "Slide layouts")
+        self.assertEqual(
+            slides[4]["values"]["subtitle"],
+            "Layouts control where text and images are displayed.",
+        )
+        self.assertEqual(layouts, template_ids)
+        self.assertTrue(
+            all(slide["background_pattern"] == "none" for slide in layout_slides)
+        )
+        self.assertEqual(
+            layout_slides[0]["values"]["title"],
+            "layout: title -- Introduce a presentation",
+        )
+        self.assertEqual(layout_slides[2]["values"]["section_label"], "layout: section")
+        self.assertEqual(
+            slides[background_intro_index]["values"]["title"],
+            "Background patterns",
+        )
+        self.assertEqual(
+            slides[background_intro_index]["values"]["section_label"],
+            "Patterns",
+        )
+        self.assertEqual(
+            slides[background_intro_index]["values"]["subtitle"],
+            "Use patterns to add flair to your presentation.",
+        )
+        self.assertEqual(source["theme"], "light")
+        self.assertEqual(source["footer"], "Presentation examples")
+        self.assertTrue(
+            all(
+                "footer" not in slide and "footer" not in slide["values"]
+                for slide in slides
             )
-            index = (variant_dir / "index.html").read_text(encoding="utf-8")
-
-        self.assertEqual(index.count("<iframe "), 10)
-        self.assertEqual(index.count('class="preview-link"'), 10)
-        self.assertIn(
-            'href="../standard-dark-default/index.html">Switch to Dark</a>',
-            index,
         )
-        self.assertIn(
-            'class="preview-link" href="title.html" '
-            'aria-label="Open full-size Title slide example"',
-            index,
+        self.assertEqual(set(effective_themes), builder.THEMES)
+        self.assertEqual(effective_themes.count("dark"), 2)
+        self.assertEqual(
+            {slide["background_pattern"] for slide in background_slides},
+            builder.BACKGROUND_PATTERNS - {"none"},
         )
-        self.assertIn("display:flex; flex-flow:row wrap; gap:24px; max-width:calc(100vw - 72px)", index)
-        self.assertIn('width="1280" height="960"', index)
-        self.assertIn("width:552px", index)
-        self.assertIn("transform:scale(0.431250)", index)
-        self.assertNotIn("Slide previews use a", index)
+        self.assertTrue(
+            all(slide["layout"] == "section" for slide in background_slides)
+        )
+        self.assertTrue(
+            all(
+                slide["values"]["section_label"] == "Pattern example"
+                for slide in background_slides
+            )
+        )
+        self.assertEqual(source["output"], "index.html")
+        self.assertEqual(
+            {slide.get("logo_position", source["logo_position"]) for slide in slides},
+            {"top-right", "bottom-left"},
+        )
+        edge_panel_slide = next(
+            slide
+            for slide in slides
+            if slide["background_pattern"] == "edge-panel"
+        )
+        self.assertEqual(edge_panel_slide["theme"], "dark")
+        self.assertEqual(edge_panel_slide["logo_position"], "top-right")
 
-    def test_root_index_previews_each_variant_title_slide_once(self):
-        namespace = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
+        deck = builder.render_source(source)
+        self.assertEqual(
+            deck.count('<section class="slide layout-'), len(slides)
+        )
+        self.assertEqual(
+            re.findall(r'<section class="slide [^"]+" data-theme="([^"]+)"', deck),
+            effective_themes,
+        )
+        self.assertEqual(deck.count(">Presentation examples</span>"), len(slides))
+        self.assertIn("data-background-pattern=", deck)
+
+    def test_build_examples_renders_source_without_cleaning_other_files(self):
+        namespace = runpy.run_path(
+            str(ROOT / "scripts" / "build_examples.py"),
+            run_name="build_examples_test",
+        )
         with tempfile.TemporaryDirectory() as directory:
-            output_dir = Path(directory)
-            index_path = output_dir / "index.html"
-            index_path.write_text("stale root index", encoding="utf-8")
-            variants = [
-                ("standard", "light", "default", ROOT / "styles" / "sizes" / "standard.css"),
-                ("widescreen", "dark", "google", ROOT / "styles" / "sizes" / "widescreen.css"),
-            ]
+            output_dir = Path(directory) / "examples"
+            output_dir.mkdir()
+            source_path = output_dir / "showcase.json"
+            source = json.loads(
+                (ROOT / "examples" / "showcase.json").read_text(encoding="utf-8")
+            )
+            source_path.write_text(json.dumps(source), encoding="utf-8")
+            unrelated_path = output_dir / "keep.txt"
+            unrelated_path.write_text("keep me", encoding="utf-8")
 
-            namespace["build_root_index"](output_dir, variants)
-            namespace["build_root_index"](output_dir, variants)
-            index = index_path.read_text(encoding="utf-8")
+            with mock.patch.dict(
+                namespace["main"].__globals__,
+                {
+                    "EXAMPLE_SOURCE": source_path,
+                    "REPOSITORY_ROOT": REPOSITORY_ROOT,
+                },
+            ):
+                with mock.patch("builtins.print"):
+                    self.assertEqual(namespace["main"](), 0)
 
-        self.assertEqual(index.count("<iframe "), 2)
-        self.assertEqual(index.count('class="preview-link"'), 2)
-        self.assertIn('src="standard-light-default/title.html"', index)
-        self.assertIn('src="widescreen-dark-google/title.html"', index)
-        self.assertIn(
-            'class="preview-link" href="standard-light-default/index.html"',
-            index,
-        )
-        self.assertIn(
-            'class="preview-link" href="widescreen-dark-google/index.html"',
-            index,
-        )
-        self.assertIn('href="standard-light-default/index.html">Show all slides</a>', index)
-        self.assertIn("<h1>Presentation Examples</h1>", index)
-        self.assertNotIn("stale root index", index)
-        self.assertNotIn("Open title slide", index)
+            output_path = output_dir / "index.html"
+            self.assertTrue(output_path.is_file())
+            self.assertEqual(unrelated_path.read_text(encoding="utf-8"), "keep me")
+            self.assertEqual(
+                output_path.read_text(encoding="utf-8"),
+                builder.render_source(source),
+            )
 
     def test_user_text_is_escaped_and_line_breaks_render(self):
         template = next(item for item in builder.templates() if item["id"] == "title")
@@ -298,6 +334,83 @@ class BuilderTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;", rendered)
         self.assertIn("one<br>two", rendered)
         self.assertNotIn("<script>", rendered)
+
+    def test_section_label_is_customizable_optional_and_escaped(self):
+        source = {
+            "title": "Section label",
+            "brand": "default",
+            "slides": [
+                {
+                    "layout": "section",
+                    "values": {
+                        "title": "A new topic",
+                        "section_label": "Part <two>",
+                    },
+                },
+                {
+                    "layout": "section",
+                    "values": {"title": "Another topic"},
+                },
+            ],
+        }
+
+        deck = builder.render_source(source)
+
+        self.assertIn(
+            '<p class="eyebrow" data-fit-field="section_label" '
+            'data-fit-min="12">Part &lt;two&gt;</p>',
+            deck,
+        )
+        self.assertIn(
+            '<p class="eyebrow" data-fit-field="section_label" data-fit-min="12"></p>',
+            deck,
+        )
+
+    def test_slide_logo_position_overrides_presentation_default(self):
+        source = self.example_source()
+        source["logo"] = {
+            "light": "assets/acme-inc-logo.svg",
+            "dark": "assets/acme-inc-anvil-logo.svg",
+        }
+        source["logo_position"] = "top-right"
+        source["slides"][1]["logo_position"] = "bottom-left"
+
+        normalized = builder.validate_source(source)
+        self.assertNotIn("logo_position", normalized["slides"][0])
+        self.assertEqual(normalized["slides"][1]["logo_position"], "bottom-left")
+
+        deck = builder.render_source(source)
+        embedded = deck.split(
+            '<script type="application/json" id="presentation-source">', 1
+        )[1].split("</script>", 1)[0]
+        logos = json.loads(embedded)["_embedded_logo"]
+        title_slide = deck.split(
+            '<section class="slide layout-title"', 1
+        )[1].split("</section>", 1)[0]
+        comparison_slide = deck.split(
+            '<section class="slide layout-comparison"', 1
+        )[1].split("</section>", 1)[0]
+        self.assertIn(
+            '<div class="slide-logo-slot slide-logo-slot--top-right">'
+            '<img class="slide-logo" src="data:image/svg+xml;base64,',
+            title_slide,
+        )
+        self.assertIn(f'src="{logos["light"]}"', title_slide)
+        self.assertIn('<span class="slide-footer-logo"></span>', title_slide)
+        self.assertIn(
+            '<div class="slide-logo-slot slide-logo-slot--top-right"></div>',
+            comparison_slide,
+        )
+        self.assertIn(
+            '<span class="slide-footer-logo"><img class="slide-logo" '
+            'src="data:image/svg+xml;base64,',
+            comparison_slide,
+        )
+        self.assertIn(f'src="{logos["light"]}"', comparison_slide)
+
+        source["slides"][1]["logo_position"] = "center"
+        with self.assertRaisesRegex(ValueError, "Slide 2 .*logo_position"):
+            builder.validate_source(source)
 
     def test_field_values_are_not_reprocessed_as_template_placeholders(self):
         template = {
@@ -332,6 +445,54 @@ class BuilderTests(unittest.TestCase):
         self.assertNotIn("</script><img", deck)
         embedded = deck.split('<script type="application/json" id="presentation-source">', 1)[1].split("</script>", 1)[0]
         self.assertEqual(json.loads(embedded), builder.validate_source(source))
+
+    def test_background_patterns_inherit_override_and_load_only_used_styles(self):
+        source = self.example_source()
+        source["background_pattern"] = "wash"
+        source["slides"][1]["background_pattern"] = "modular-blocks"
+
+        normalized = builder.validate_source(source)
+        self.assertEqual(normalized["background_pattern"], "wash")
+        self.assertNotIn("background_pattern", normalized["slides"][0])
+        self.assertEqual(normalized["slides"][1]["background_pattern"], "modular-blocks")
+
+        deck = builder.render_source(source)
+        self.assertEqual(
+            deck.count(
+                'class="slide layout-title" data-theme="light" '
+                'data-background-pattern="wash"'
+            ),
+            1,
+        )
+        self.assertEqual(
+            deck.count(
+                'class="slide layout-comparison" data-theme="light" '
+                'data-background-pattern="modular-blocks"'
+            ),
+            1,
+        )
+        self.assertIn('.slide[data-background-pattern="wash"]::before', deck)
+        self.assertIn('.slide[data-background-pattern="modular-blocks"]::before', deck)
+        self.assertNotIn('.slide[data-background-pattern="edge-panel"]::before', deck)
+
+        source["slides"][0]["background_pattern"] = "none"
+        normalized = builder.validate_source(source)
+        self.assertEqual(normalized["slides"][0]["background_pattern"], "none")
+        self.assertIn(
+            'class="slide layout-title" data-theme="light" data-background-pattern="none"',
+            builder.render_source(source),
+        )
+
+    def test_background_pattern_validation_rejects_unknown_or_non_string_values(self):
+        source = self.example_source()
+        source["background_pattern"] = "polka-dots"
+        with self.assertRaisesRegex(ValueError, "'background_pattern' must be one of"):
+            builder.validate_source(source)
+
+        source = self.example_source()
+        source["slides"][0]["background_pattern"] = None
+        with self.assertRaisesRegex(ValueError, "Slide 1 'background_pattern' must be one of"):
+            builder.validate_source(source)
 
     def test_templates_declare_logo_slots_and_logo_round_trips(self):
         templates = builder.templates()
@@ -423,6 +584,27 @@ class BuilderTests(unittest.TestCase):
                 svg = base64.b64decode(active_logo.split(",", 1)[1]).decode("utf-8")
                 self.assertIn(f"<title id=\"title\">{expected_title}</title>", svg)
 
+    def test_slide_theme_selects_matching_logo_variant(self):
+        source = self.example_source()
+        source["logo"] = {
+            "light": "assets/acme-inc-logo.svg",
+            "dark": "assets/acme-inc-anvil-logo.svg",
+        }
+        source["slides"][1]["theme"] = "dark"
+        deck = builder.render_source(source)
+        embedded = deck.split(
+            '<script type="application/json" id="presentation-source">', 1
+        )[1].split("</script>", 1)[0]
+        logos = json.loads(embedded)["_embedded_logo"]
+        light_slide = deck.split('<section class="slide layout-title"', 1)[1].split("</section>", 1)[0]
+        dark_slide = deck.split('<section class="slide layout-comparison"', 1)[1].split("</section>", 1)[0]
+        self.assertIn(f'src="{logos["light"]}"', light_slide)
+        self.assertIn(f'src="{logos["dark"]}"', dark_slide)
+
+        source["logo"] = {"light": "assets/acme-inc-logo.svg"}
+        with self.assertRaisesRegex(ValueError, "slide theme\\(s\\): dark"):
+            builder.validate_source(source)
+
     def test_all_templates_support_optional_escaped_footers(self):
         examples = runpy.run_path(str(ROOT / "scripts" / "build_examples.py"), run_name="build_examples_test")
         for template in builder.templates():
@@ -455,6 +637,57 @@ class BuilderTests(unittest.TestCase):
                         'data-fit-field="footer" data-fit-min="11"></footer>',
                         rendered,
                     )
+
+    def test_presentation_footer_inherits_and_slide_footer_overrides(self):
+        source = self.example_source()
+        source["footer"] = "Company <Confidential> & staff"
+        source["slides"][0]["values"]["footer"] = "Legacy title footer"
+        source["slides"][1]["values"]["footer"] = "Legacy comparison footer"
+        source["slides"][1]["footer"] = "Internal & external use"
+
+        normalized = builder.validate_source(source)
+        self.assertEqual(normalized["footer"], "Company <Confidential> & staff")
+        self.assertNotIn("footer", normalized["slides"][0])
+        self.assertEqual(normalized["slides"][1]["footer"], "Internal & external use")
+
+        deck = builder.render_source(source)
+        title_slide = deck.split(
+            '<section class="slide layout-title"', 1
+        )[1].split("</section>", 1)[0]
+        comparison_slide = deck.split(
+            '<section class="slide layout-comparison"', 1
+        )[1].split("</section>", 1)[0]
+        self.assertIn(
+            '<span class="slide-footer-text" data-fit-field="footer" '
+            'data-fit-min="11">Company &lt;Confidential&gt; &amp; staff</span>',
+            title_slide,
+        )
+        self.assertIn(
+            '<span class="slide-footer-text" data-fit-field="footer" '
+            'data-fit-min="11">Internal &amp; external use</span>',
+            comparison_slide,
+        )
+
+        source["slides"][0]["footer"] = ""
+        deck = builder.render_source(source)
+        title_slide = deck.split(
+            '<section class="slide layout-title"', 1
+        )[1].split("</section>", 1)[0]
+        self.assertIn(
+            '<span class="slide-footer-text" data-fit-field="footer" data-fit-min="11"></span>',
+            title_slide,
+        )
+
+    def test_footer_attributes_validate_string_type_and_length(self):
+        source = self.example_source()
+        source["footer"] = 123
+        with self.assertRaisesRegex(ValueError, "'footer' must be a string"):
+            builder.validate_source(source)
+
+        source = self.example_source()
+        source["slides"][0]["footer"] = "x" * 161
+        with self.assertRaisesRegex(ValueError, "Slide 1 'footer'.*maximum is 160"):
+            builder.validate_source(source)
 
     def test_validation_rejects_unknown_fields_and_invalid_bullets(self):
         source = self.example_source()
@@ -598,6 +831,25 @@ class BuilderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-empty array"):
             builder.validate_source({"title": "Empty", "brand": "default", "slides": []})
 
+    def test_output_path_is_validated_but_not_embedded_as_presentation_data(self):
+        source = self.example_source()
+        source["output"] = "presentations/sample.html"
+
+        normalized = builder.validate_source(source)
+
+        self.assertNotIn("output", normalized)
+        deck = builder.render_source(source)
+        embedded = deck.split(
+            '<script type="application/json" id="presentation-source">', 1
+        )[1].split("</script>", 1)[0]
+        self.assertNotIn("output", json.loads(embedded))
+
+        for invalid_output in ("", "  ", None, 123, ["sample.html"]):
+            with self.subTest(output=invalid_output):
+                source["output"] = invalid_output
+                with self.assertRaisesRegex(ValueError, "'output' must be a non-empty path string"):
+                    builder.validate_source(source)
+
     def test_brand_is_required_and_must_match_a_stylesheet(self):
         source = self.example_source()
         del source["brand"]
@@ -644,9 +896,48 @@ class BuilderTests(unittest.TestCase):
                 self.assertEqual(builder.main(), 0)
             self.assertIn('id="presentation-source"', output_path.read_text(encoding="utf-8"))
 
+    def test_cli_uses_json_output_relative_to_source_and_creates_parent_directories(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source_dir = root / "sources"
+            source_path = source_dir / "deck.json"
+            output_path = source_dir / "presentations" / "custom.html"
+            source_dir.mkdir()
+            source = self.example_source()
+            source["output"] = "presentations/custom.html"
+            source_path.write_text(json.dumps(source), encoding="utf-8")
+
+            with mock.patch("sys.argv", ["create.py", str(source_path)]):
+                self.assertEqual(builder.main(), 0)
+
+            self.assertTrue(output_path.is_file())
+            self.assertIn('id="presentation-source"', output_path.read_text(encoding="utf-8"))
+
+    def test_cli_output_option_overrides_json_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source_path = root / "deck.json"
+            configured_output = root / "from-json.html"
+            cli_output = root / "from-cli.html"
+            source = self.example_source()
+            source["output"] = str(configured_output)
+            source_path.write_text(json.dumps(source), encoding="utf-8")
+
+            with mock.patch(
+                "sys.argv",
+                ["create.py", str(source_path), "--output", str(cli_output)],
+            ):
+                self.assertEqual(builder.main(), 0)
+
+            self.assertTrue(cli_output.is_file())
+            self.assertFalse(configured_output.exists())
+
     def test_extract_source_writes_random_json_that_round_trips(self):
         source = self.example_source()
         source["slides"][0]["values"]["subtitle"] = "Closing tag </script> stays data"
+        source["slides"][0]["theme"] = "dark"
+        source["background_pattern"] = "wash"
+        source["slides"][0]["background_pattern"] = "modular-blocks"
         deck = builder.render_source(source)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

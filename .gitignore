@@ -13,3 +13,6 @@ venv/
 # Coverage reports
 .coverage
 htmlcov/
+
+# Generated presentation showcase
+/skills/html-presentations/examples/index.html

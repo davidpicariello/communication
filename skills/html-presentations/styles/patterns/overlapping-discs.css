@@ -1,0 +1,6 @@
+.slide[data-background-pattern="overlapping-discs"]::before {
+  background:
+    radial-gradient(circle at 88% 20%, var(--accent) 0 17%, transparent 17.3%),
+    radial-gradient(circle at 76% 34%, var(--muted) 0 17%, transparent 17.3%);
+  opacity: .12;
+}

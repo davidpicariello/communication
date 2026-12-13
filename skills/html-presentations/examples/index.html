@@ -3,45 +3,781 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Presentation Examples</title>
+  <title>Presentation Feature Showcase</title>
   <style>
-    * { box-sizing:border-box; }
-    body { margin:0; padding:32px; color:#18202e; background:#edf0f6; font-family:system-ui,sans-serif; overflow:auto; }
-    main { width:max-content; margin:0 auto; }
-    h1 { margin:0 0 8px; font-size:36px; }
-    .intro { margin:0 0 24px; color:#657187; }
-    .title-variant-grid { display:grid; grid-template-columns:repeat(4, 320px); gap:16px; }
-    .title-variant-card { width:320px; padding:16px; border-radius:14px; background:#fff; box-shadow:0 8px 30px #17203312; }
-    .title-variant-card h2 { margin:0 0 12px; font-size:20px; }
-    .title-variant-preview { position:relative; width:288px; overflow:hidden; outline:1px solid #dce2ed; background:#101522; }
-    .title-variant-preview iframe { position:absolute; top:0; left:0; display:block; border:0; transform-origin:top left; }
-    .title-variant-preview .preview-link { position:absolute; z-index:2; inset:0; display:block; }
-    .title-variant-preview .preview-link:hover { background:#4a62d81a; }
-    .title-variant-preview .preview-link:focus-visible { outline:3px solid #4a62d8; outline-offset:-3px; }
-    .title-variant-card > a { display:inline-block; margin-top:12px; color:#4a62d8; font-weight:650; }
-    @media (max-width:1400px) { .title-variant-grid { grid-template-columns:repeat(2, 320px); } }
-    @media (max-width:720px) { body { padding:16px; } main { margin:0; } .title-variant-grid { grid-template-columns:320px; } }
-  </style>
+* { box-sizing: border-box; }
+
+html, body { width: 100%; height: 100%; margin: 0; }
+body {
+  --background: #f4f6fa;
+  --foreground: #18202e;
+  --muted: #657187;
+  --accent: #4a62d8;
+  --surface: #ffffff;
+  --rule: #dce2ed;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--foreground);
+  background: #101522;
+  font-family: var(--brand-font-family, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+}
+.deck { position: relative; width: min(96vw, 96vh * var(--ratio)); aspect-ratio: var(--ratio); }
+.slide {
+  position: absolute;
+  isolation: isolate;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+  padding: 7.5% 8%;
+  color: var(--foreground);
+  background: var(--background);
+}
+.slide::before { position: absolute; z-index: 0; inset: 0; content: ""; pointer-events: none; }
+.slide[data-background-pattern="none"]::before { display: none; }
+.slide > * { z-index: 1; }
+.slide.active { display: flex; flex-direction: column; }
+.slide-footer { position: absolute; bottom: 3%; left: 8%; right: 8%; display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.slide-footer:has(.slide-footer-logo:empty):has(.slide-footer-text:empty) { display: none; }
+.slide-footer-logo:empty, .slide-footer-text:empty { display: none; }
+.slide-footer-logo .slide-logo { display: block; width: auto; height: 46px; max-width: 100px; object-fit: contain; }
+.slide-footer-text { flex: 1; min-width: 0; }
+.slide-logo-slot--top-right { position: absolute; z-index: 2; top: 3%; right: 3%; display: grid; width: 18%; height: 13%; place-items: center; }
+.slide-logo-slot--top-right .slide-logo { width: 100%; max-width: 150px; height: 100%; max-height: 100px; object-fit: contain; }
+.slide:has(.slide-logo-slot--top-right .slide-logo) .logo-safe-heading { max-width: 90%; }
+h1, h2, h3, p, blockquote { margin-top: 0; }
+h1, h2, h3 { line-height: 1.08; letter-spacing: -0.035em; }
+h1 { max-width: 90%; font-size: 72px; }
+h2 { margin-bottom: 5%; font-size: 48px; }
+h3 { margin-bottom: 1rem; font-size: 36px; }
+p, li { line-height: 1.45; }
+.eyebrow { color: var(--accent); font-size: 1rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+.subtitle { color: var(--muted); font-size: 28px; }
+.title-slide, .section-slide, .quote-slide, .statistic-slide { display: flex; flex: 1; flex-direction: column; justify-content: center; }
+.title-slide h1 { margin: .2em 0; }
+.content-slide { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.content-slide h2 { flex: 0 0 auto; }
+.intro { color: var(--muted); font-size: 24px; }
+.bullet-list { display: grid; gap: .65em; margin: .3em 0 0; padding-left: 1.2em; font-size: 26px; }
+.bullet-list li::marker { color: var(--accent); }
+.agenda-list { display: grid; gap: .35em; margin: .3em 0 0; padding: 0; list-style: none; font-size: 26px; }
+.agenda-list li { display: grid; grid-template-columns: .6em 1fr; align-items: center; gap: .7em; padding: .35em 0; border-bottom: 1px solid var(--rule); }
+.agenda-list li::before { width: .45em; height: .45em; border-radius: 50%; background: var(--accent); content: ""; }
+.timeline-list { display: grid; flex: 1; min-height: 0; margin: .3em 0 0; padding: .2em 0 0 .8em; list-style: none; counter-reset: timeline; font-size: 25px; }
+.timeline-list li { position: relative; padding: 0 0 .85em 2em; border-left: 2px solid var(--rule); }
+.timeline-list li::before { position: absolute; top: 0; left: -1.05em; display: grid; width: 2em; height: 2em; place-items: center; border-radius: 50%; color: white; background: var(--accent); content: counter(timeline, decimal-leading-zero); counter-increment: timeline; font-size: .65em; font-weight: 800; }
+.timeline-list li:last-child { border-left-color: transparent; }
+.columns { display: grid; flex: 1; grid-template-columns: 1fr 1fr; gap: 5%; min-height: 0; }
+.column { overflow: hidden; padding: 5%; border: 1px solid var(--rule); border-radius: var(--brand-radius, 14px); background: var(--surface); }
+.column p, .column ul { font-size: 26px; }
+.comparison .column:first-child { border-top: 6px solid var(--accent); }
+.comparison .column:last-child { border-top: 6px solid var(--muted); }
+.image-text { display: grid; flex: 1; grid-template-columns: 1fr 1fr; align-items: center; gap: 6%; min-height: 0; }
+.image-text-image, .image-text-copy { align-self: stretch; min-width: 0; min-height: 0; }
+.image-text-image { display: grid; place-items: center; }
+.image-text-image img { width: 100%; height: 100%; min-width: 0; min-height: 0; max-height: 100%; object-fit: contain; border-radius: var(--brand-radius, 12px); }
+.image-text-copy { display: grid; align-items: center; }
+.image-text-copy p { font-size: 25px; }
+.quote-slide blockquote { max-width: 90%; margin: 0 0 1em; font-size: 48px; font-weight: 650; line-height: 1.2; }
+.attribution { color: var(--muted); font-size: 18px; }
+.statistic-value { margin-bottom: .15em; color: var(--accent); font-size: 88px; font-weight: 800; line-height: 1; }
+.statistic-description { max-width: 75%; font-size: 30px; }
+.controls { position: fixed; z-index: 10; right: 20px; bottom: 18px; display: flex; align-items: center; gap: 12px; padding: 7px; border: 1px solid #ffffff30; border-radius: 999px; color: white; background: #111827d9; font: 14px/1 system-ui, sans-serif; }
+.controls button { width: 34px; height: 34px; border: 0; border-radius: 50%; color: white; background: #ffffff20; font-size: 20px; cursor: pointer; }
+.controls button > span { position: relative; top: -3px; }
+.controls button:hover, .controls button:focus-visible { background: var(--accent); outline: none; }
+.fit-warning { position: fixed; z-index: 20; top: 16px; left: 50%; width: min(720px, calc(100vw - 32px)); max-height: min(38vh, 320px); overflow: auto; transform: translateX(-50%); padding: 14px 18px; border: 2px solid #ffb4ab; border-radius: 12px; color: #fff; background: #641c24; box-shadow: 0 8px 28px #0008; font: 14px/1.45 system-ui, sans-serif; }
+.fit-warning[hidden] { display: none; }
+.fit-warning strong { display: block; margin-bottom: 6px; }
+.fit-warning ul { margin: 0; padding-left: 1.4em; }
+.slide-picker { position: absolute; right: 0; bottom: calc(100% + 8px); display: grid; gap: 0; width: min(360px, calc(100vw - 32px)); max-height: 80vh; overflow-y: auto; margin: 0; padding: 8px; border: 1px solid #ffffff30; border-radius: 14px; background: #111827f2; box-shadow: 0 12px 32px #0005; }
+.slide-picker[hidden] { display: none; }
+.slide-picker button { width: 100%; height: auto; overflow: hidden; padding: 10px 12px; border-radius: 8px; background: transparent; font: 14px/1.35 system-ui, sans-serif; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
+.slide-picker button:hover, .slide-picker button:focus-visible, .slide-picker button[aria-current="true"] { background: var(--accent); outline: none; }
+@media print {
+  @page { size: landscape; margin: 0; }
+  html, body { display: block; height: auto; overflow: visible; background: white; }
+  .deck { width: auto; height: auto; }
+  .slide, .slide.active { position: relative; display: flex; width: 100vw; aspect-ratio: var(--ratio); break-after: page; }
+  .controls { display: none; }
+}
+
+body[data-theme="light"],
+.slide[data-theme="light"] { --background: #f4f6fa; --foreground: #18202e; --muted: #657187; --accent: #4a62d8; --surface: #fff; --rule: #dce2ed; }
+
+body[data-theme="dark"],
+.slide[data-theme="dark"] { --background: #151a27; --foreground: #f1f4fb; --muted: #a5afc2; --accent: #9cafff; --surface: #202738; --rule: #3a4355; }
+
+:root { --ratio: 16 / 9; }
+
+/*
+ * Neutral default brand. Theme styles provide the color palette; these values
+ * preserve the builder's current system-font and component-radius defaults.
+ */
+body[data-brand="default"] {
+  --brand-font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --brand-radius: 14px;
+}
+
+.slide[data-background-pattern="angled-edge"]::before {
+  background: linear-gradient(122deg, transparent 0 70%, var(--accent) 70% 100%);
+  opacity: .10;
+}
+
+.slide[data-background-pattern="corner-arc"]::before {
+  background:
+    radial-gradient(circle at 108% 112%, transparent 0 23%, var(--accent) 23.2% 24%, transparent 24.2%),
+    radial-gradient(circle at 108% 112%, var(--accent) 0 23%, transparent 23.2%);
+  opacity: .13;
+}
+
+.slide[data-background-pattern="edge-panel"]::before {
+  background: linear-gradient(90deg, transparent 0 90%, var(--accent) 90% 100%);
+  opacity: .10;
+}
+
+.slide[data-background-pattern="folded-ribbon"]::before {
+  background:
+    linear-gradient(132deg, transparent 0 61%, var(--accent) 61% 75%, var(--muted) 75% 77%, var(--accent) 77% 91%, transparent 91%);
+  opacity: .11;
+}
+
+.slide[data-background-pattern="modular-blocks"]::before {
+  background-image:
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--muted), var(--muted)),
+    linear-gradient(var(--accent), var(--accent));
+  background-position: 100% 100%, 78% 60%, 63% 80%;
+  background-repeat: no-repeat;
+  background-size: 23% 38%, 16% 25%, 11% 17%;
+  opacity: .16;
+}
+
+.slide[data-background-pattern="overlapping-discs"]::before {
+  background:
+    radial-gradient(circle at 88% 20%, var(--accent) 0 17%, transparent 17.3%),
+    radial-gradient(circle at 76% 34%, var(--muted) 0 17%, transparent 17.3%);
+  opacity: .12;
+}
+
+.slide[data-background-pattern="wash"]::before {
+  background:
+    radial-gradient(ellipse at 100% 0%, var(--accent) 0%, transparent 46%),
+    linear-gradient(138deg, transparent 48%, var(--surface) 100%);
+  opacity: .18;
+}
+
+</style>
 </head>
-<body>
-  <main>
-    <h1>Presentation Examples</h1>
-    <p class="intro">Preview widescreen slides in the default brand; choose a theme or show all slides.</p>
-    <div class="title-variant-grid"><article class="title-variant-card">
-  <h3>Widescreen · Dark · Default</h3>
-  <div class="title-variant-preview" style="height:162px">
-    <iframe src="widescreen-dark-default/title.html" title="Widescreen · Dark · Default title slide" width="1280" height="720" loading="lazy" style="width:1280px;height:720px;transform:scale(0.225000)"></iframe>
-    <a class="preview-link" href="widescreen-dark-default/index.html" aria-label="Show all slides for Widescreen · Dark · Default"></a>
+<body data-theme="light" data-brand="default">
+  <main class="deck" aria-label="Presentation Feature Showcase">
+<section class="slide layout-title" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="title-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="presenter" data-fit-min="12">HTML Presentation Builder</p>
+  <h1 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">Presentation Feature Showcase</h1>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">A tour of the available themes, slide layouts, and decorative background patterns.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-section" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="section_label" data-fit-min="12">Themes</p>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">Available themes</h2>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18"></p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-section" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="section_label" data-fit-min="12">Theme: light</p>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">Light theme</h2>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">A bright background with dark text and blue accents.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-section" data-theme="dark" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAiIGhlaWdodD0iMjUwIiB2aWV3Qm94PSIwIDAgMTUwIDI1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy4gYW52aWwgbG9nbzwvdGl0bGU+CiAgPGRlc2MgaWQ9ImRlc2NyaXB0aW9uIj5BIGZhbGxpbmcgY2hhcmNvYWwtZ3JheSBibGFja3NtaXRoJ3MgYW52aWwgd2l0aCBhIGxvbmcgdGFwZXJlZCBob3JuLCBhIG5hcnJvdyB3YWlzdCwgYW5kIGFuIGFyY2hlZCBiYXNlIGFib3ZlIHRoZSBBQ01FIEluYy4gd29yZG1hcmsuPC9kZXNjPgogIDxnIGFyaWEtaGlkZGVuPSJ0cnVlIj4KICAgIDxwYXRoIGQ9Ik0zMyAyNHY0Mk02MiAxMnYzM00xMDIgMjB2MzlNMTIzIDM5djQyIiBmaWxsPSJub25lIiBzdHJva2U9IiM5QUFGQzAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIyIi8+CgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoMTAgNzUgMTEyKSIgc3Ryb2tlPSIjNEM1NzY0IiBzdHJva2Utd2lkdGg9IjEuNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CiAgICAgIDwhLS0gQnJvYWQgd29ya2luZyBmYWNlIGFuZCBpdHMgbmFycm93IGJldmVsZWQgZWRnZS4gLS0+CiAgICAgIDxwYXRoIGQ9Im0yMiA3NyAxMy02aDYxbDEyIDYtMTMgNkgyMloiIGZpbGw9IiM5QTlGQTMiLz4KICAgICAgPHBhdGggZD0iTTIyIDc3aDczdjdIMjJaIiBmaWxsPSIjNjA2NjZCIi8+CiAgICAgIDwhLS0gQSBsb25nIGhvcm4gY3VydmVzIGJhY2sgaW50byB0aGUgc2hvdWxkZXIgb2YgdGhlIGFudmlsLiAtLT4KICAgICAgPHBhdGggZD0iTTk3IDcxQzExMSA3MSAxMjcgNzUgMTM4IDc5IDEyNiA4NyAxMTAgOTEgOTQgOTFaIiBmaWxsPSIjNzA3NjdCIi8+CiAgICAgIDxwYXRoIGQ9Ik05NyA3MUMxMTEgNzEgMTI3IDc1IDEzOCA3OSAxMjIgODEgMTA4IDc5IDk2IDc4WiIgZmlsbD0iI0E1QUFBRSIvPgogICAgICA8IS0tIENvbmNhdmUgc2hvdWxkZXJzIHRhcGVyIGludG8gdGhlIHdhaXN0LiAtLT4KICAgICAgPHBhdGggZD0iTTI0IDg0aDcxYy03IDEzLTkgMjItNiAzMSAzIDEwIDExIDE2IDE5IDE5bC0xIDEwSDg3Yy0yLTEyLTEwLTE4LTE5LTE4cy0xNyA2LTIwIDE4SDI3di0xMWMxNS01IDIzLTEyIDIzLTIxIDAtMTAtOS0yMC0yNi0yOFoiIGZpbGw9IiM2MjY4NkQiLz4KICAgICAgPCEtLSBTaGFkZWQgaGVlbCBhbmQgdGhlIHJlY2Vzc2VkIGFyY2ggYmV0d2VlbiB0aGUgZmVldC4gLS0+CiAgICAgIDxwYXRoIGQ9Ik0yNCA4NGgxMmMxNiAxMCAyMyAxOSAyMiAyOS0xIDExLTEyIDIwLTI2IDI1di01YzE1LTUgMTgtMTMgMTgtMjEgMC0xMC05LTIwLTI2LTI4WiIgZmlsbD0iIzM2M0M0MSIvPgogICAgICA8cGF0aCBkPSJNNDggMTQ0YzMtMTIgMTEtMTggMjAtMThzMTcgNiAxOSAxOGwtNSA1Yy0zLTEwLTgtMTUtMTUtMTUtNiAwLTExIDUtMTQgMTVaIiBmaWxsPSIjMkQzMzM4Ii8+CiAgICAgIDxwYXRoIGQ9Im0yNyAxMzMgNiA1aDIwbC01IDExSDI3bC03LTZ2LTdabTYwIDExaDIwbDYtNXY5bC03IDZIODNaIiBmaWxsPSIjNDU0QjUwIi8+CiAgICAgIDxwYXRoIGQ9Im0yMCAxMzYgNy0zIDYgNS02IDVabTc1LTIgMTMgMCA1IDUtNiA1SDg3WiIgZmlsbD0iIzkyOTg5RCIvPgogICAgPC9nPgoKICAgIDwhLS0gTWF0Y2ggdGhlIG9yaWdpbmFsIGxvZ28ncyBjdXN0b20gdmVjdG9yIGxldHRlcmluZyBhbmQgc2lnbmF0dXJlLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0zIDE2Nykgc2NhbGUoLjY4KSI+CiAgICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iI0YxRjRGQiIvPgogICAgICA8cGF0aCBkPSJtNzEgNDQgMjUgNjJIODFMNjQgNjNaIiBmaWxsPSIjRjFGNEZCIi8+CiAgICAgIDxwYXRoIGQ9Ik01NCA4NGgyNmw1IDEySDQ5WiIgZmlsbD0iIzAwOUU5NSIvPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYgMCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0YxRjRGQiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIj4KICAgICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICAgIDxwYXRoIGQ9Ik0xNTIgODJWNTRsMTIgMTYgMTItMTZ2MjgiLz4KICAgICAgICA8cGF0aCBkPSJNMjEyIDU1aC0yMnYyNWgyMm0tMjItMTNoMTgiLz4KICAgICAgPC9nPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYgMCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E1QUZDMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgICAgIDxwYXRoIGQ9Ik0xMTkgOTZ2OW04IDB2LTlsNyA5di05bTE1IDFjLTEtMS0yLTEtMy0xLTMgMC00IDItNCA0LjVzMSA0LjUgNCA0LjVjMSAwIDIgMCAzLTEiLz4KICAgICAgPC9nPgogICAgICA8Y2lyY2xlIGN4PSIxMzkiIGN5PSIxMDQiIHI9IjEuMSIgZmlsbD0iI0E1QUZDMiIvPgogICAgICA8cGF0aCBkPSJNMTUzIDEwMWg0MyIgc3Ryb2tlPSIjMDA5RTk1IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPC9nPgogIDwvZz4KPC9zdmc+Cg==" alt="Acme Inc. logo"></div>
+<div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="section_label" data-fit-min="12">Theme: dark</p>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">Dark theme</h2>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">A dark background with light text and brighter accents.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-section" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="section_label" data-fit-min="12">Layouts</p>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">Slide layouts</h2>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">Layouts control where text and images are displayed.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-title" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="title-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="presenter" data-fit-min="12">Title layout example</p>
+  <h1 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">layout: title -- Introduce a presentation</h1>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">Use a clear title, a short subtitle, and presenter details to open a deck.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-agenda" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="content-slide" data-fit-group="content" data-fit-boundary="slide-content">
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="30">layout: agenda -- Organize topics with an agenda</h2>
+  <p class="intro" data-fit-field="intro" data-fit-min="16">Set expectations before the main content.</p>
+  <ol class="agenda-list" data-fit-field="sections" data-fit-min="17"><li>Introduce the topic</li>
+<li>Explore the main ideas</li>
+<li>Summarize the key points</li></ol>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-section" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="section_label" data-fit-min="12">layout: section</p>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">Mark a transition between topics</h2>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">A section slide signals a change in focus.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-text-bullets" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="content-slide" data-fit-group="content" data-fit-boundary="slide-content">
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="30">layout: text-bullets -- Explain key points with bullets</h2>
+  <p class="intro" data-fit-field="intro" data-fit-min="16">Use a short list to make information easy to scan.</p>
+  <ul class="bullet-list" data-fit-field="bullets" data-fit-min="17"><li>Keep each point focused</li>
+<li>Use parallel, concise phrasing</li>
+<li>Limit the list to essential ideas</li></ul>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-two-column" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="content-slide">
+  <h2 class="logo-safe-heading" data-slide-label data-fit-group="heading" data-fit-boundary="slide-content" data-fit-field="title" data-fit-min="30">layout: two-column -- Present two ideas side by side</h2>
+  <div class="columns">
+    <article class="column" data-fit-group="left-column" data-fit-boundary="region">
+      <h3 data-fit-field="left_heading" data-fit-min="22">First idea</h3>
+      <p data-fit-field="left_content" data-fit-min="16">Use the left column to introduce one perspective, option, or part of a larger idea.</p>
+    </article>
+    <article class="column" data-fit-group="right-column" data-fit-boundary="region">
+      <h3 data-fit-field="right_heading" data-fit-min="22">Second idea</h3>
+      <p data-fit-field="right_content" data-fit-min="16">Use the right column for a complementary perspective, option, or next step.</p>
+    </article>
   </div>
-  <a href="widescreen-dark-default/index.html">Show all slides</a>
-</article><article class="title-variant-card">
-  <h3>Widescreen · Light · Default</h3>
-  <div class="title-variant-preview" style="height:162px">
-    <iframe src="widescreen-light-default/title.html" title="Widescreen · Light · Default title slide" width="1280" height="720" loading="lazy" style="width:1280px;height:720px;transform:scale(0.225000)"></iframe>
-    <a class="preview-link" href="widescreen-light-default/index.html" aria-label="Show all slides for Widescreen · Light · Default"></a>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-comparison" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"></div>
+<div class="content-slide">
+  <h2 class="logo-safe-heading" data-slide-label data-fit-group="heading" data-fit-boundary="slide-content" data-fit-field="title" data-fit-min="30">layout: comparison -- Compare two approaches</h2>
+  <div class="columns comparison">
+    <article class="column" data-fit-group="left-column" data-fit-boundary="region">
+      <h3 data-fit-field="left_heading" data-fit-min="22">Approach A</h3>
+      <ul class="bullet-list" data-fit-field="left_bullets" data-fit-min="16"><li>Start with a small pilot</li>
+<li>Gather feedback as you go</li>
+<li>Refine the approach over time</li></ul>
+    </article>
+    <article class="column" data-fit-group="right-column" data-fit-boundary="region">
+      <h3 data-fit-field="right_heading" data-fit-min="22">Approach B</h3>
+      <ul class="bullet-list" data-fit-field="right_bullets" data-fit-min="16"><li>Plan for a larger initial effort</li>
+<li>Coordinate several workstreams</li>
+<li>Deliver a comprehensive result</li></ul>
+    </article>
   </div>
-  <a href="widescreen-light-default/index.html">Show all slides</a>
-</article></div>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-timeline" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="content-slide" data-fit-group="content" data-fit-boundary="slide-content">
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="30">layout: timeline -- Show milestones in sequence</h2>
+  <ol class="timeline-list" data-fit-field="milestones" data-fit-min="16"><li>Jan 2026 — Define the goal</li>
+<li>Feb 2026 — Gather information</li>
+<li>Mar 2026 — Review possible options</li>
+<li>Apr 2026 — Share the next steps</li></ol>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-image-text" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"></div>
+<div class="content-slide">
+  <h2 class="logo-safe-heading" data-slide-label data-fit-group="heading" data-fit-boundary="slide-content" data-fit-field="title" data-fit-min="30">layout: image-text -- Pair an image with supporting text</h2>
+  <div class="image-text">
+    <div class="image-text-image" data-fit-image-region>
+      <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5TdG9wIHNpZ248L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSByZWQgb2N0YWdvbmFsIHN0b3Agc2lnbiB3aXRoIGEgd2hpdGUgYm9yZGVyIGFuZCB3aGl0ZSBTVE9QIGxldHRlcmluZyBvbiBhIHRyYW5zcGFyZW50IGJhY2tncm91bmQuPC9kZXNjPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJyZWQiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZDYyMjJiIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2IyMGUxOSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTE1NiAxNEgzNTZMNDk4IDE1NlYzNTZMMzU2IDQ5OEgxNTZMMTQgMzU2VjE1NloiIGZpbGw9IiNiOWJkYzEiIHN0cm9rZT0iIzczNzk4MCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTE2MCAyNUgzNTJMNDg3IDE2MFYzNTJMMzUyIDQ4N0gxNjBMMjUgMzUyVjE2MFoiIGZpbGw9IiNmZmYiLz4KICA8cGF0aCBkPSJNMTY1IDM4SDM0N0w0NzQgMTY1VjM0N0wzNDcgNDc0SDE2NUwzOCAzNDdWMTY1WiIgZmlsbD0idXJsKCNyZWQpIi8+CiAgPGcgZmlsbD0iI2QxZDNkNSIgc3Ryb2tlPSIjNzg3ZTgzIiBzdHJva2Utd2lkdGg9IjIiPgogICAgPGNpcmNsZSBjeD0iMjU2IiBjeT0iNTciIHI9IjUiLz4KICAgIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjQ1NSIgcj0iNSIvPgogIDwvZz4KICA8IS0tIE91dGxpbmVkIGxldHRlcmluZyBrZWVwcyB0aGUgc2lnbiBpbmRlcGVuZGVudCBvZiBpbnN0YWxsZWQgZm9udHMuIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY4IDE4MSkiIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CiAgICA8cGF0aCBkPSJNNjkgMEgyMUM3IDAgMCAxMCAwIDI1VjU0QzAgNjggOCA3NiAyMiA3Nkg0N1YxMjFIMFYxNTBINTFDNjggMTUwIDc3IDE0MSA3NyAxMjVWNzJDNzcgNTcgNjkgNDkgNTQgNDlIMzBWMjhINjlaIi8+CiAgICA8cGF0aCBkPSJNOTAgMEgxNjdWMjlIMTQzVjE1MEgxMTRWMjlIOTBaIi8+CiAgICA8cGF0aCBkPSJNMjAzIDBIMjMyQzI0OSAwIDI1OCAxMCAyNTggMjdWMTIzQzI1OCAxNDAgMjQ5IDE1MCAyMzIgMTUwSDIwM0MxODYgMTUwIDE3NyAxNDAgMTc3IDEyM1YyN0MxNzcgMTAgMTg2IDAgMjAzIDBaTTIwNyAyOVYxMjFIMjI4VjI5WiIvPgogICAgPHBhdGggZD0iTTI3NSAwSDMyNkMzNDQgMCAzNTQgMTAgMzU0IDI4VjY4QzM1NCA4NiAzNDQgOTYgMzI2IDk2SDMwNVYxNTBIMjc1Wk0zMDUgMjlWNjdIMzI0VjI5WiIvPgogIDwvZz4KPC9zdmc+Cg==" alt="A red stop sign with white lettering" data-fit-image-field="image">
+    </div>
+    <div class="image-text-copy" data-fit-group="copy" data-fit-boundary="region">
+      <p data-fit-field="content" data-fit-min="16">An image can provide context or visual interest while a short description explains why it matters.</p>
+    </div>
+  </div>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-quote" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="quote-slide" data-fit-group="quote" data-fit-boundary="slide-content">
+  <blockquote class="logo-safe-heading" data-slide-label data-fit-field="quote" data-fit-min="28">“layout: quote -- A short quotation can make an idea more memorable.”</blockquote>
+  <p class="attribution" data-fit-field="attribution" data-fit-min="14">Quote layout example</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-statistic" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="statistic-slide" data-fit-group="statistic" data-fit-boundary="slide-content">
+  <p class="statistic-value logo-safe-heading" data-slide-label data-fit-field="value" data-fit-min="40">42%</p>
+  <p class="statistic-description" data-fit-field="description" data-fit-min="18">layout: statistic -- Use one large number to make a key measure stand out.</p>
+  <p class="attribution" data-fit-field="source" data-fit-min="14">Illustrative value</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-section" data-theme="light" data-background-pattern="none">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="section_label" data-fit-min="12">Patterns</p>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">Background patterns</h2>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">Use patterns to add flair to your presentation.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-section" data-theme="light" data-background-pattern="wash">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="section_label" data-fit-min="12">Pattern example</p>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">background: wash -- Quiet Wash</h2>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">A subtle tonal gradient adds depth without competing with content.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-section" data-theme="dark" data-background-pattern="edge-panel">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAiIGhlaWdodD0iMjUwIiB2aWV3Qm94PSIwIDAgMTUwIDI1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy4gYW52aWwgbG9nbzwvdGl0bGU+CiAgPGRlc2MgaWQ9ImRlc2NyaXB0aW9uIj5BIGZhbGxpbmcgY2hhcmNvYWwtZ3JheSBibGFja3NtaXRoJ3MgYW52aWwgd2l0aCBhIGxvbmcgdGFwZXJlZCBob3JuLCBhIG5hcnJvdyB3YWlzdCwgYW5kIGFuIGFyY2hlZCBiYXNlIGFib3ZlIHRoZSBBQ01FIEluYy4gd29yZG1hcmsuPC9kZXNjPgogIDxnIGFyaWEtaGlkZGVuPSJ0cnVlIj4KICAgIDxwYXRoIGQ9Ik0zMyAyNHY0Mk02MiAxMnYzM00xMDIgMjB2MzlNMTIzIDM5djQyIiBmaWxsPSJub25lIiBzdHJva2U9IiM5QUFGQzAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIyIi8+CgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoMTAgNzUgMTEyKSIgc3Ryb2tlPSIjNEM1NzY0IiBzdHJva2Utd2lkdGg9IjEuNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CiAgICAgIDwhLS0gQnJvYWQgd29ya2luZyBmYWNlIGFuZCBpdHMgbmFycm93IGJldmVsZWQgZWRnZS4gLS0+CiAgICAgIDxwYXRoIGQ9Im0yMiA3NyAxMy02aDYxbDEyIDYtMTMgNkgyMloiIGZpbGw9IiM5QTlGQTMiLz4KICAgICAgPHBhdGggZD0iTTIyIDc3aDczdjdIMjJaIiBmaWxsPSIjNjA2NjZCIi8+CiAgICAgIDwhLS0gQSBsb25nIGhvcm4gY3VydmVzIGJhY2sgaW50byB0aGUgc2hvdWxkZXIgb2YgdGhlIGFudmlsLiAtLT4KICAgICAgPHBhdGggZD0iTTk3IDcxQzExMSA3MSAxMjcgNzUgMTM4IDc5IDEyNiA4NyAxMTAgOTEgOTQgOTFaIiBmaWxsPSIjNzA3NjdCIi8+CiAgICAgIDxwYXRoIGQ9Ik05NyA3MUMxMTEgNzEgMTI3IDc1IDEzOCA3OSAxMjIgODEgMTA4IDc5IDk2IDc4WiIgZmlsbD0iI0E1QUFBRSIvPgogICAgICA8IS0tIENvbmNhdmUgc2hvdWxkZXJzIHRhcGVyIGludG8gdGhlIHdhaXN0LiAtLT4KICAgICAgPHBhdGggZD0iTTI0IDg0aDcxYy03IDEzLTkgMjItNiAzMSAzIDEwIDExIDE2IDE5IDE5bC0xIDEwSDg3Yy0yLTEyLTEwLTE4LTE5LTE4cy0xNyA2LTIwIDE4SDI3di0xMWMxNS01IDIzLTEyIDIzLTIxIDAtMTAtOS0yMC0yNi0yOFoiIGZpbGw9IiM2MjY4NkQiLz4KICAgICAgPCEtLSBTaGFkZWQgaGVlbCBhbmQgdGhlIHJlY2Vzc2VkIGFyY2ggYmV0d2VlbiB0aGUgZmVldC4gLS0+CiAgICAgIDxwYXRoIGQ9Ik0yNCA4NGgxMmMxNiAxMCAyMyAxOSAyMiAyOS0xIDExLTEyIDIwLTI2IDI1di01YzE1LTUgMTgtMTMgMTgtMjEgMC0xMC05LTIwLTI2LTI4WiIgZmlsbD0iIzM2M0M0MSIvPgogICAgICA8cGF0aCBkPSJNNDggMTQ0YzMtMTIgMTEtMTggMjAtMThzMTcgNiAxOSAxOGwtNSA1Yy0zLTEwLTgtMTUtMTUtMTUtNiAwLTExIDUtMTQgMTVaIiBmaWxsPSIjMkQzMzM4Ii8+CiAgICAgIDxwYXRoIGQ9Im0yNyAxMzMgNiA1aDIwbC01IDExSDI3bC03LTZ2LTdabTYwIDExaDIwbDYtNXY5bC03IDZIODNaIiBmaWxsPSIjNDU0QjUwIi8+CiAgICAgIDxwYXRoIGQ9Im0yMCAxMzYgNy0zIDYgNS02IDVabTc1LTIgMTMgMCA1IDUtNiA1SDg3WiIgZmlsbD0iIzkyOTg5RCIvPgogICAgPC9nPgoKICAgIDwhLS0gTWF0Y2ggdGhlIG9yaWdpbmFsIGxvZ28ncyBjdXN0b20gdmVjdG9yIGxldHRlcmluZyBhbmQgc2lnbmF0dXJlLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0zIDE2Nykgc2NhbGUoLjY4KSI+CiAgICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iI0YxRjRGQiIvPgogICAgICA8cGF0aCBkPSJtNzEgNDQgMjUgNjJIODFMNjQgNjNaIiBmaWxsPSIjRjFGNEZCIi8+CiAgICAgIDxwYXRoIGQ9Ik01NCA4NGgyNmw1IDEySDQ5WiIgZmlsbD0iIzAwOUU5NSIvPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYgMCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0YxRjRGQiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIj4KICAgICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICAgIDxwYXRoIGQ9Ik0xNTIgODJWNTRsMTIgMTYgMTItMTZ2MjgiLz4KICAgICAgICA8cGF0aCBkPSJNMjEyIDU1aC0yMnYyNWgyMm0tMjItMTNoMTgiLz4KICAgICAgPC9nPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYgMCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E1QUZDMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgICAgIDxwYXRoIGQ9Ik0xMTkgOTZ2OW04IDB2LTlsNyA5di05bTE1IDFjLTEtMS0yLTEtMy0xLTMgMC00IDItNCA0LjVzMSA0LjUgNCA0LjVjMSAwIDIgMCAzLTEiLz4KICAgICAgPC9nPgogICAgICA8Y2lyY2xlIGN4PSIxMzkiIGN5PSIxMDQiIHI9IjEuMSIgZmlsbD0iI0E1QUZDMiIvPgogICAgICA8cGF0aCBkPSJNMTUzIDEwMWg0MyIgc3Ryb2tlPSIjMDA5RTk1IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPC9nPgogIDwvZz4KPC9zdmc+Cg==" alt="Acme Inc. logo"></div>
+<div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="section_label" data-fit-min="12">Pattern example</p>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">background: edge-panel -- Edge Panel</h2>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">A restrained vertical panel creates a recurring visual signature.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-section" data-theme="light" data-background-pattern="corner-arc">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="section_label" data-fit-min="12">Pattern example</p>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">background: corner-arc -- Corner Arc</h2>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">A cropped arc adds a decorative accent to the slide.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-section" data-theme="light" data-background-pattern="angled-edge">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="section_label" data-fit-min="12">Pattern example</p>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">background: angled-edge -- Angled Edge</h2>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">A broad diagonal plane adds energy while keeping the text area quiet.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-section" data-theme="light" data-background-pattern="modular-blocks">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="section_label" data-fit-min="12">Pattern example</p>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">background: modular-blocks -- Modular Blocks</h2>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">Oversized staggered rectangles add a geometric treatment.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-section" data-theme="light" data-background-pattern="folded-ribbon">
+<div class="slide-logo-slot slide-logo-slot--top-right"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></div>
+<div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="section_label" data-fit-min="12">Pattern example</p>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">background: folded-ribbon -- Folded Ribbon</h2>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">A broad folded band brings motion to openers and transitions.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
+<section class="slide layout-section" data-theme="light" data-background-pattern="overlapping-discs">
+<div class="slide-logo-slot slide-logo-slot--top-right"></div>
+<div class="section-slide" data-fit-group="hero" data-fit-boundary="slide-content">
+  <p class="eyebrow" data-fit-field="section_label" data-fit-min="12">Pattern example</p>
+  <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="34">background: overlapping-discs -- Overlapping Discs</h2>
+  <p class="subtitle" data-fit-field="subtitle" data-fit-min="18">Two offset circles create a softer layered treatment.</p>
+</div>
+<footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+  <span class="slide-footer-logo"><img class="slide-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="Acme Inc. logo"></span>
+  <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">Presentation examples</span>
+</footer>
+</section>
   </main>
+    <script type="application/json" id="presentation-source">{"title": "Presentation Feature Showcase", "theme": "light", "size": "widescreen", "brand": "default", "background_pattern": "none", "logo": {"light": "assets/acme-inc-logo.svg", "dark": "assets/acme-inc-anvil-logo.svg"}, "logo_position": "top-right", "logo_alt": "Acme Inc. logo", "slides": [{"layout": "title", "values": {"title": "Presentation Feature Showcase", "subtitle": "A tour of the available themes, slide layouts, and decorative background patterns.", "presenter": "HTML Presentation Builder", "footer": ""}, "background_pattern": "none"}, {"layout": "section", "values": {"title": "Available themes", "section_label": "Themes", "subtitle": "", "footer": ""}, "background_pattern": "none"}, {"layout": "section", "values": {"title": "Light theme", "section_label": "Theme: light", "subtitle": "A bright background with dark text and blue accents.", "footer": ""}, "theme": "light", "background_pattern": "none"}, {"layout": "section", "values": {"title": "Dark theme", "section_label": "Theme: dark", "subtitle": "A dark background with light text and brighter accents.", "footer": ""}, "theme": "dark", "background_pattern": "none"}, {"layout": "section", "values": {"title": "Slide layouts", "section_label": "Layouts", "subtitle": "Layouts control where text and images are displayed.", "footer": ""}, "background_pattern": "none"}, {"layout": "title", "values": {"title": "layout: title -- Introduce a presentation", "subtitle": "Use a clear title, a short subtitle, and presenter details to open a deck.", "presenter": "Title layout example", "footer": ""}, "background_pattern": "none"}, {"layout": "agenda", "values": {"title": "layout: agenda -- Organize topics with an agenda", "intro": "Set expectations before the main content.", "sections": ["Introduce the topic", "Explore the main ideas", "Summarize the key points"], "footer": ""}, "background_pattern": "none"}, {"layout": "section", "values": {"title": "Mark a transition between topics", "section_label": "layout: section", "subtitle": "A section slide signals a change in focus.", "footer": ""}, "background_pattern": "none"}, {"layout": "text-bullets", "values": {"title": "layout: text-bullets -- Explain key points with bullets", "intro": "Use a short list to make information easy to scan.", "bullets": ["Keep each point focused", "Use parallel, concise phrasing", "Limit the list to essential ideas"], "footer": ""}, "background_pattern": "none"}, {"layout": "two-column", "values": {"title": "layout: two-column -- Present two ideas side by side", "left_heading": "First idea", "left_content": "Use the left column to introduce one perspective, option, or part of a larger idea.", "right_heading": "Second idea", "right_content": "Use the right column for a complementary perspective, option, or next step.", "footer": ""}, "background_pattern": "none"}, {"layout": "comparison", "values": {"title": "layout: comparison -- Compare two approaches", "left_heading": "Approach A", "left_bullets": ["Start with a small pilot", "Gather feedback as you go", "Refine the approach over time"], "right_heading": "Approach B", "right_bullets": ["Plan for a larger initial effort", "Coordinate several workstreams", "Deliver a comprehensive result"], "footer": ""}, "background_pattern": "none", "logo_position": "bottom-left"}, {"layout": "timeline", "values": {"title": "layout: timeline -- Show milestones in sequence", "milestones": ["Jan 2026 — Define the goal", "Feb 2026 — Gather information", "Mar 2026 — Review possible options", "Apr 2026 — Share the next steps"], "footer": ""}, "background_pattern": "none"}, {"layout": "image-text", "values": {"title": "layout: image-text -- Pair an image with supporting text", "image": "assets/stop-sign.svg", "alt": "A red stop sign with white lettering", "content": "An image can provide context or visual interest while a short description explains why it matters.", "footer": ""}, "background_pattern": "none", "logo_position": "bottom-left"}, {"layout": "quote", "values": {"quote": "layout: quote -- A short quotation can make an idea more memorable.", "attribution": "Quote layout example", "footer": ""}, "background_pattern": "none"}, {"layout": "statistic", "values": {"value": "42%", "description": "layout: statistic -- Use one large number to make a key measure stand out.", "source": "Illustrative value", "footer": ""}, "background_pattern": "none"}, {"layout": "section", "values": {"title": "Background patterns", "section_label": "Patterns", "subtitle": "Use patterns to add flair to your presentation.", "footer": ""}, "background_pattern": "none"}, {"layout": "section", "values": {"title": "background: wash -- Quiet Wash", "section_label": "Pattern example", "subtitle": "A subtle tonal gradient adds depth without competing with content.", "footer": ""}, "theme": "light", "background_pattern": "wash"}, {"layout": "section", "values": {"title": "background: edge-panel -- Edge Panel", "section_label": "Pattern example", "subtitle": "A restrained vertical panel creates a recurring visual signature.", "footer": ""}, "theme": "dark", "background_pattern": "edge-panel", "logo_position": "top-right"}, {"layout": "section", "values": {"title": "background: corner-arc -- Corner Arc", "section_label": "Pattern example", "subtitle": "A cropped arc adds a decorative accent to the slide.", "footer": ""}, "theme": "light", "background_pattern": "corner-arc"}, {"layout": "section", "values": {"title": "background: angled-edge -- Angled Edge", "section_label": "Pattern example", "subtitle": "A broad diagonal plane adds energy while keeping the text area quiet.", "footer": ""}, "theme": "light", "background_pattern": "angled-edge"}, {"layout": "section", "values": {"title": "background: modular-blocks -- Modular Blocks", "section_label": "Pattern example", "subtitle": "Oversized staggered rectangles add a geometric treatment.", "footer": ""}, "theme": "light", "background_pattern": "modular-blocks"}, {"layout": "section", "values": {"title": "background: folded-ribbon -- Folded Ribbon", "section_label": "Pattern example", "subtitle": "A broad folded band brings motion to openers and transitions.", "footer": ""}, "theme": "light", "background_pattern": "folded-ribbon"}, {"layout": "section", "values": {"title": "background: overlapping-discs -- Overlapping Discs", "section_label": "Pattern example", "subtitle": "Two offset circles create a softer layered treatment.", "footer": ""}, "theme": "light", "background_pattern": "overlapping-discs", "logo_position": "bottom-left"}], "footer": "Presentation examples", "_embedded_logo": {"light": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjUwIDE1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy48L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSBzY3VscHRlZCBuYXZ5IEEgd2l0aCBhIHRlYWwgY3Jvc3NiYXIgZm9ybXMgdGhlIGZpcnN0IGxldHRlciBvZiBBQ01FLCBmb2xsb3dlZCBieSBnZW9tZXRyaWMgQ01FIGxldHRlcmluZyBhbmQgYSBzbWFsbCwgc3BhY2VkIElOQy4gc2lnbmF0dXJlLjwvZGVzYz4KICA8ZyBhcmlhLWhpZGRlbj0idHJ1ZSI+CiAgICA8IS0tIE9wZW4gY291bnRlcnMgcHJlc2VydmUgdHJhbnNwYXJlbmN5IG9uIGFueSBzbGlkZSBiYWNrZ3JvdW5kLiAtLT4KICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0ibTcxIDQ0IDI1IDYySDgxTDY0IDYzWiIgZmlsbD0iIzE3MzI0RCIvPgogICAgPHBhdGggZD0iTTU0IDg0aDI2bDUgMTJINDlaIiBmaWxsPSIjMDA5RTk1Ii8+CiAgICA8IS0tIEN1c3RvbSB2ZWN0b3IgbGV0dGVyaW5nIGtlZXBzIHRoZSBsb2NrdXAgaW5kZXBlbmRlbnQgb2Ygc3lzdGVtIGZvbnRzLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNiAwKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTczMjREIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiPgogICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICA8cGF0aCBkPSJNMTUyIDgyVjU0bDEyIDE2IDEyLTE2djI4Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMTIgNTVoLTIydjI1aDIybS0yMi0xM2gxOCIvPgogICAgPC9nPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE2IDApIiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTcwODQiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgICAgPHBhdGggZD0iTTExOSA5NnY5bTggMHYtOWw3IDl2LTltMTUgMWMtMS0xLTItMS0zLTEtMyAwLTQgMi00IDQuNXMxIDQuNSA0IDQuNWMxIDAgMiAwIDMtMSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iMTM5IiBjeT0iMTA0IiByPSIxLjEiIGZpbGw9IiM1NTcwODQiLz4KICAgIDxwYXRoIGQ9Ik0xNTMgMTAxaDQzIiBzdHJva2U9IiMwMDlFOTUiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPC9nPgo8L3N2Zz4K", "dark": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNTAiIGhlaWdodD0iMjUwIiB2aWV3Qm94PSIwIDAgMTUwIDI1MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5BY21lIEluYy4gYW52aWwgbG9nbzwvdGl0bGU+CiAgPGRlc2MgaWQ9ImRlc2NyaXB0aW9uIj5BIGZhbGxpbmcgY2hhcmNvYWwtZ3JheSBibGFja3NtaXRoJ3MgYW52aWwgd2l0aCBhIGxvbmcgdGFwZXJlZCBob3JuLCBhIG5hcnJvdyB3YWlzdCwgYW5kIGFuIGFyY2hlZCBiYXNlIGFib3ZlIHRoZSBBQ01FIEluYy4gd29yZG1hcmsuPC9kZXNjPgogIDxnIGFyaWEtaGlkZGVuPSJ0cnVlIj4KICAgIDxwYXRoIGQ9Ik0zMyAyNHY0Mk02MiAxMnYzM00xMDIgMjB2MzlNMTIzIDM5djQyIiBmaWxsPSJub25lIiBzdHJva2U9IiM5QUFGQzAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIyIi8+CgogICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoMTAgNzUgMTEyKSIgc3Ryb2tlPSIjNEM1NzY0IiBzdHJva2Utd2lkdGg9IjEuNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CiAgICAgIDwhLS0gQnJvYWQgd29ya2luZyBmYWNlIGFuZCBpdHMgbmFycm93IGJldmVsZWQgZWRnZS4gLS0+CiAgICAgIDxwYXRoIGQ9Im0yMiA3NyAxMy02aDYxbDEyIDYtMTMgNkgyMloiIGZpbGw9IiM5QTlGQTMiLz4KICAgICAgPHBhdGggZD0iTTIyIDc3aDczdjdIMjJaIiBmaWxsPSIjNjA2NjZCIi8+CiAgICAgIDwhLS0gQSBsb25nIGhvcm4gY3VydmVzIGJhY2sgaW50byB0aGUgc2hvdWxkZXIgb2YgdGhlIGFudmlsLiAtLT4KICAgICAgPHBhdGggZD0iTTk3IDcxQzExMSA3MSAxMjcgNzUgMTM4IDc5IDEyNiA4NyAxMTAgOTEgOTQgOTFaIiBmaWxsPSIjNzA3NjdCIi8+CiAgICAgIDxwYXRoIGQ9Ik05NyA3MUMxMTEgNzEgMTI3IDc1IDEzOCA3OSAxMjIgODEgMTA4IDc5IDk2IDc4WiIgZmlsbD0iI0E1QUFBRSIvPgogICAgICA8IS0tIENvbmNhdmUgc2hvdWxkZXJzIHRhcGVyIGludG8gdGhlIHdhaXN0LiAtLT4KICAgICAgPHBhdGggZD0iTTI0IDg0aDcxYy03IDEzLTkgMjItNiAzMSAzIDEwIDExIDE2IDE5IDE5bC0xIDEwSDg3Yy0yLTEyLTEwLTE4LTE5LTE4cy0xNyA2LTIwIDE4SDI3di0xMWMxNS01IDIzLTEyIDIzLTIxIDAtMTAtOS0yMC0yNi0yOFoiIGZpbGw9IiM2MjY4NkQiLz4KICAgICAgPCEtLSBTaGFkZWQgaGVlbCBhbmQgdGhlIHJlY2Vzc2VkIGFyY2ggYmV0d2VlbiB0aGUgZmVldC4gLS0+CiAgICAgIDxwYXRoIGQ9Ik0yNCA4NGgxMmMxNiAxMCAyMyAxOSAyMiAyOS0xIDExLTEyIDIwLTI2IDI1di01YzE1LTUgMTgtMTMgMTgtMjEgMC0xMC05LTIwLTI2LTI4WiIgZmlsbD0iIzM2M0M0MSIvPgogICAgICA8cGF0aCBkPSJNNDggMTQ0YzMtMTIgMTEtMTggMjAtMThzMTcgNiAxOSAxOGwtNSA1Yy0zLTEwLTgtMTUtMTUtMTUtNiAwLTExIDUtMTQgMTVaIiBmaWxsPSIjMkQzMzM4Ii8+CiAgICAgIDxwYXRoIGQ9Im0yNyAxMzMgNiA1aDIwbC01IDExSDI3bC03LTZ2LTdabTYwIDExaDIwbDYtNXY5bC03IDZIODNaIiBmaWxsPSIjNDU0QjUwIi8+CiAgICAgIDxwYXRoIGQ9Im0yMCAxMzYgNy0zIDYgNS02IDVabTc1LTIgMTMgMCA1IDUtNiA1SDg3WiIgZmlsbD0iIzkyOTg5RCIvPgogICAgPC9nPgoKICAgIDwhLS0gTWF0Y2ggdGhlIG9yaWdpbmFsIGxvZ28ncyBjdXN0b20gdmVjdG9yIGxldHRlcmluZyBhbmQgc2lnbmF0dXJlLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0zIDE2Nykgc2NhbGUoLjY4KSI+CiAgICAgIDxwYXRoIGQ9Ik0zMiAxMDYgNTcgNDRoMTRsLTI1IDYyWiIgZmlsbD0iI0YxRjRGQiIvPgogICAgICA8cGF0aCBkPSJtNzEgNDQgMjUgNjJIODFMNjQgNjNaIiBmaWxsPSIjRjFGNEZCIi8+CiAgICAgIDxwYXRoIGQ9Ik01NCA4NGgyNmw1IDEySDQ5WiIgZmlsbD0iIzAwOUU5NSIvPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYgMCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0YxRjRGQiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIj4KICAgICAgICA8cGF0aCBkPSJNMTQxIDU3Yy0zLTMtNi00LTEwLTQtOCAwLTEzIDYtMTMgMTQuNVMxMjMgODIgMTMxIDgyYzQgMCA3LTEgMTAtNCIvPgogICAgICAgIDxwYXRoIGQ9Ik0xNTIgODJWNTRsMTIgMTYgMTItMTZ2MjgiLz4KICAgICAgICA8cGF0aCBkPSJNMjEyIDU1aC0yMnYyNWgyMm0tMjItMTNoMTgiLz4KICAgICAgPC9nPgogICAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTYgMCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E1QUZDMiIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgICAgIDxwYXRoIGQ9Ik0xMTkgOTZ2OW04IDB2LTlsNyA5di05bTE1IDFjLTEtMS0yLTEtMy0xLTMgMC00IDItNCA0LjVzMSA0LjUgNCA0LjVjMSAwIDIgMCAzLTEiLz4KICAgICAgPC9nPgogICAgICA8Y2lyY2xlIGN4PSIxMzkiIGN5PSIxMDQiIHI9IjEuMSIgZmlsbD0iI0E1QUZDMiIvPgogICAgICA8cGF0aCBkPSJNMTUzIDEwMWg0MyIgc3Ryb2tlPSIjMDA5RTk1IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPC9nPgogIDwvZz4KPC9zdmc+Cg=="}, "_embedded_images": [{"slide": 12, "field": "image", "data_uri": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2NyaXB0aW9uIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5TdG9wIHNpZ248L3RpdGxlPgogIDxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QSByZWQgb2N0YWdvbmFsIHN0b3Agc2lnbiB3aXRoIGEgd2hpdGUgYm9yZGVyIGFuZCB3aGl0ZSBTVE9QIGxldHRlcmluZyBvbiBhIHRyYW5zcGFyZW50IGJhY2tncm91bmQuPC9kZXNjPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJyZWQiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZDYyMjJiIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2IyMGUxOSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTE1NiAxNEgzNTZMNDk4IDE1NlYzNTZMMzU2IDQ5OEgxNTZMMTQgMzU2VjE1NloiIGZpbGw9IiNiOWJkYzEiIHN0cm9rZT0iIzczNzk4MCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTE2MCAyNUgzNTJMNDg3IDE2MFYzNTJMMzUyIDQ4N0gxNjBMMjUgMzUyVjE2MFoiIGZpbGw9IiNmZmYiLz4KICA8cGF0aCBkPSJNMTY1IDM4SDM0N0w0NzQgMTY1VjM0N0wzNDcgNDc0SDE2NUwzOCAzNDdWMTY1WiIgZmlsbD0idXJsKCNyZWQpIi8+CiAgPGcgZmlsbD0iI2QxZDNkNSIgc3Ryb2tlPSIjNzg3ZTgzIiBzdHJva2Utd2lkdGg9IjIiPgogICAgPGNpcmNsZSBjeD0iMjU2IiBjeT0iNTciIHI9IjUiLz4KICAgIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjQ1NSIgcj0iNSIvPgogIDwvZz4KICA8IS0tIE91dGxpbmVkIGxldHRlcmluZyBrZWVwcyB0aGUgc2lnbiBpbmRlcGVuZGVudCBvZiBpbnN0YWxsZWQgZm9udHMuIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY4IDE4MSkiIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CiAgICA8cGF0aCBkPSJNNjkgMEgyMUM3IDAgMCAxMCAwIDI1VjU0QzAgNjggOCA3NiAyMiA3Nkg0N1YxMjFIMFYxNTBINTFDNjggMTUwIDc3IDE0MSA3NyAxMjVWNzJDNzcgNTcgNjkgNDkgNTQgNDlIMzBWMjhINjlaIi8+CiAgICA8cGF0aCBkPSJNOTAgMEgxNjdWMjlIMTQzVjE1MEgxMTRWMjlIOTBaIi8+CiAgICA8cGF0aCBkPSJNMjAzIDBIMjMyQzI0OSAwIDI1OCAxMCAyNTggMjdWMTIzQzI1OCAxNDAgMjQ5IDE1MCAyMzIgMTUwSDIwM0MxODYgMTUwIDE3NyAxNDAgMTc3IDEyM1YyN0MxNzcgMTAgMTg2IDAgMjAzIDBaTTIwNyAyOVYxMjFIMjI4VjI5WiIvPgogICAgPHBhdGggZD0iTTI3NSAwSDMyNkMzNDQgMCAzNTQgMTAgMzU0IDI4VjY4QzM1NCA4NiAzNDQgOTYgMzI2IDk2SDMwNVYxNTBIMjc1Wk0zMDUgMjlWNjdIMzI0VjI5WiIvPgogIDwvZz4KPC9zdmc+Cg=="}]}</script>
+  <nav class="controls" aria-label="Presentation controls">
+    <button type="button" id="previous" aria-label="Previous slide"><span aria-hidden="true">←</span></button>
+    <span id="counter" role="button" tabindex="0" aria-label="Choose a slide" aria-haspopup="true" aria-expanded="false" aria-controls="slide-picker" aria-live="polite"></span>
+    <button type="button" id="next" aria-label="Next slide"><span aria-hidden="true">→</span></button>
+    <div id="slide-picker" class="slide-picker" role="group" aria-label="Choose a slide" hidden></div>
+  </nav>
+  <aside id="fit-warning" class="fit-warning" role="alert" aria-live="assertive" hidden></aside>
+  <script>(() => {
+  const slides = [...document.querySelectorAll(".slide")];
+  let current = 0;
+  const counter = document.getElementById("counter");
+  const controls = document.querySelector(".controls");
+  const picker = document.getElementById("slide-picker");
+  const warning = document.getElementById("fit-warning");
+  const tolerance = 1.5;
+  let fitRecords = null;
+  let resizeFrame = 0;
+
+  const choices = slides.map((slide, index) => {
+    const labelElement = slide.querySelector("[data-slide-label]");
+    const label = labelElement?.textContent.trim().replace(/\s+/g, " ").slice(0, 80) || `Slide ${index + 1}`;
+    const choice = document.createElement("button");
+    choice.type = "button";
+    choice.className = "slide-choice";
+    choice.textContent = `${index + 1}. ${label}`;
+    choice.setAttribute("aria-label", `Go to slide ${index + 1}: ${label}`);
+    choice.addEventListener("click", () => {
+      show(index);
+      setPickerOpen(false);
+    });
+    picker.append(choice);
+    return choice;
+  });
+
+  function setPickerOpen(open) {
+    picker.hidden = !open;
+    counter.setAttribute("aria-expanded", String(open));
+  }
+
+  function show(index) {
+    current = Math.max(0, Math.min(index, slides.length - 1));
+    slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
+    choices.forEach((choice, i) => choice.setAttribute("aria-current", String(i === current)));
+    counter.textContent = `${current + 1} / ${slides.length}`;
+  }
+
+  function pixels(value) {
+    const parsed = Number.parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function fitTargets(group) {
+    const targets = [];
+    if (group.matches("[data-fit-field]")) targets.push(group);
+    targets.push(...group.querySelectorAll("[data-fit-field]"));
+    return targets.filter((node) => node.textContent.trim().length > 0);
+  }
+
+  function collectFitRecords() {
+    return slides.flatMap((slide, slideIndex) => {
+      const groups = [...slide.querySelectorAll("[data-fit-group]")];
+      if (slide.matches("[data-fit-group]")) groups.unshift(slide);
+      return groups.map((group) => {
+        const targets = fitTargets(group).map((node) => {
+          const base = pixels(getComputedStyle(node).fontSize);
+          const requestedMinimum = pixels(node.dataset.fitMin || String(base));
+          const minimum = Math.min(base, requestedMinimum || base);
+          return { node, base, minimum };
+        }).filter((target) => target.base > 0);
+        return {
+          slide,
+          slideIndex,
+          group,
+          boundary: group.dataset.fitBoundary || "slide-content",
+          targets,
+        };
+      }).filter((record) => record.targets.length > 0);
+    });
+  }
+
+  function paddedBounds(element) {
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const left = rect.left + pixels(style.borderLeftWidth) + pixels(style.paddingLeft);
+    const right = rect.right - pixels(style.borderRightWidth) - pixels(style.paddingRight);
+    const top = rect.top + pixels(style.borderTopWidth) + pixels(style.paddingTop);
+    const bottom = rect.bottom - pixels(style.borderBottomWidth) - pixels(style.paddingBottom);
+    return { left, right, top, bottom };
+  }
+
+  function slideContentBounds(slide) {
+    const bounds = paddedBounds(slide);
+    const footer = slide.querySelector('[data-fit-boundary="footer"]');
+    if (footer && getComputedStyle(footer).display !== "none") {
+      const gap = Math.max(8, slide.getBoundingClientRect().height * 0.012);
+      bounds.bottom = Math.min(bounds.bottom, footer.getBoundingClientRect().top - gap);
+    }
+    return bounds;
+  }
+
+  function boundsFor(record) {
+    const { slide, group, boundary } = record;
+    if (boundary === "region") return paddedBounds(group);
+    if (boundary === "footer") {
+      const bounds = paddedBounds(slide);
+      bounds.bottom = group.getBoundingClientRect().bottom;
+      return bounds;
+    }
+    return slideContentBounds(slide);
+  }
+
+  function contentBounds(node) {
+    const rect = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    const bounds = {
+      left: rect.left - pixels(style.marginLeft),
+      right: rect.right + pixels(style.marginRight),
+      top: rect.top - pixels(style.marginTop),
+      bottom: rect.bottom + pixels(style.marginBottom),
+    };
+    if (node.scrollWidth > node.clientWidth + tolerance) {
+      bounds.right = Math.max(bounds.right, rect.left + node.clientLeft + node.scrollWidth);
+    }
+    if (node.scrollHeight > node.clientHeight + tolerance) {
+      bounds.bottom = Math.max(bounds.bottom, rect.top + node.clientTop + node.scrollHeight);
+    }
+    return bounds;
+  }
+
+  function overflows(bounds, region) {
+    return bounds.left < region.left - tolerance
+      || bounds.right > region.right + tolerance
+      || bounds.top < region.top - tolerance
+      || bounds.bottom > region.bottom + tolerance;
+  }
+
+  function groupFailures(record) {
+    const region = boundsFor(record);
+    return record.targets
+      .map((target) => ({ ...target, bounds: contentBounds(target.node) }))
+      .filter((target) => overflows(target.bounds, region));
+  }
+
+  function applyScale(record, scale) {
+    for (const target of record.targets) {
+      const size = Math.max(target.minimum, target.base * scale);
+      target.node.style.fontSize = `${size}px`;
+    }
+  }
+
+  function fitRecord(record) {
+    applyScale(record, 1);
+    if (groupFailures(record).length === 0) return null;
+
+    applyScale(record, 0);
+    if (groupFailures(record).length > 0) return overflowReport(record);
+
+    let fitting = 0;
+    let overflowing = 1;
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const middle = (fitting + overflowing) / 2;
+      applyScale(record, middle);
+      if (groupFailures(record).length === 0) fitting = middle;
+      else overflowing = middle;
+    }
+    applyScale(record, fitting);
+    return null;
+  }
+
+  function overflowReport(record) {
+    const failures = groupFailures(record);
+    const fields = new Set();
+    let excess = 0;
+    let minimumSize = Infinity;
+    const region = boundsFor(record);
+
+    for (const failure of failures) {
+      const field = failure.node.dataset.fitField || "text";
+      const listItems = ["UL", "OL"].includes(failure.node.tagName)
+        ? [...failure.node.children].filter((item) => overflows(contentBounds(item), region))
+        : [];
+      if (listItems.length > 0) {
+        listItems.forEach((item) => {
+          const itemIndex = [...failure.node.children].indexOf(item) + 1;
+          fields.add(`${field}, item ${itemIndex}`);
+        });
+      } else {
+        fields.add(field);
+      }
+      excess = Math.max(
+        excess,
+        region.left - failure.bounds.left,
+        failure.bounds.right - region.right,
+        region.top - failure.bounds.top,
+        failure.bounds.bottom - region.bottom,
+        0,
+      );
+      minimumSize = Math.min(minimumSize, failure.minimum);
+    }
+
+    const layout = record.slide.className.split(/\s+/)
+      .find((className) => className.startsWith("layout-"))?.slice(7) || "unknown layout";
+    const fieldList = [...fields].slice(0, 5).join(", ");
+    const more = fields.size > 5 ? `, and ${fields.size - 5} more` : "";
+    return `Slide ${record.slideIndex + 1} (${layout}) — ${fieldList}${more}: exceeds its fit area by about ${Math.ceil(excess)} px at the minimum font size (${Math.floor(minimumSize)} px). Shorten the content or split it across slides.`;
+  }
+
+  function imageReports(slide, slideIndex) {
+    const layout = slide.className.split(/\s+/)
+      .find((className) => className.startsWith("layout-"))?.slice(7) || "unknown layout";
+    const reports = [];
+    for (const image of slide.querySelectorAll("img")) {
+      const field = image.dataset.fitImageField || "image";
+      if (!image.complete || image.naturalWidth === 0) {
+        reports.push(`Slide ${slideIndex + 1} (${layout}) — ${field}: image failed to load.`);
+        continue;
+      }
+      const region = image.closest("[data-fit-image-region]");
+      if (region && overflows(contentBounds(image), paddedBounds(region))) {
+        reports.push(`Slide ${slideIndex + 1} (${layout}) — ${field}: rendered image exceeds its image area.`);
+      }
+    }
+    return reports;
+  }
+
+  function displayWarnings(reports) {
+    warning.replaceChildren();
+    warning.hidden = reports.length === 0;
+    if (reports.length === 0) return;
+
+    const heading = document.createElement("strong");
+    heading.textContent = "Some slide content still overflows:";
+    const list = document.createElement("ul");
+    for (const report of reports) {
+      const item = document.createElement("li");
+      item.textContent = report;
+      list.append(item);
+    }
+    warning.append(heading, list);
+  }
+
+  function fitAllSlides() {
+    if (!fitRecords) fitRecords = collectFitRecords();
+    const reports = [];
+    for (const slide of slides) {
+      const wasActive = slide.classList.contains("active");
+      if (!wasActive) slide.classList.add("active");
+      const slideRecords = fitRecords
+        .filter((item) => item.slide === slide)
+        .sort((left, right) => Number(right.boundary === "footer") - Number(left.boundary === "footer"));
+      for (const record of slideRecords) {
+        const report = fitRecord(record);
+        if (report) reports.push(report);
+      }
+      reports.push(...imageReports(slide, slides.indexOf(slide)));
+      if (!wasActive) slide.classList.remove("active");
+    }
+    displayWarnings(reports);
+  }
+
+  function setPickerOpenFromControls(event) {
+    if (event.target.closest("button")) return;
+    setPickerOpen(picker.hidden);
+  }
+
+  controls.addEventListener("click", setPickerOpenFromControls);
+  document.addEventListener("click", (event) => {
+    if (picker.hidden || picker.contains(event.target)) return;
+    if (controls.contains(event.target) && !event.target.closest("button")) return;
+    setPickerOpen(false);
+  });
+  counter.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      event.stopPropagation();
+      setPickerOpen(picker.hidden);
+    }
+  });
+  document.getElementById("previous").addEventListener("click", () => show(current - 1));
+  document.getElementById("next").addEventListener("click", () => show(current + 1));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !picker.hidden) { setPickerOpen(false); return; }
+    if (["ArrowRight", "PageDown", " "].includes(event.key)) { event.preventDefault(); show(current + 1); }
+    if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); show(current - 1); }
+    if (event.key === "Home") show(0);
+    if (event.key === "End") show(slides.length - 1);
+  });
+
+  show(0);
+  const fontsReady = document.fonts?.ready || Promise.resolve();
+  const imagesReady = Promise.all([...document.images].map((image) => (
+    typeof image.decode === "function" ? image.decode().catch(() => undefined) : Promise.resolve()
+  )));
+  Promise.all([fontsReady, imagesReady]).then(fitAllSlides);
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(fitAllSlides);
+  });
+})();</script>
 </body>
 </html>

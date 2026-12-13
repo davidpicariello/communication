@@ -25,6 +25,10 @@ STYLE_DIR = ROOT / "styles"
 THEMES = {path.stem for path in (STYLE_DIR / "themes").glob("*.css")}
 SIZES = {path.stem for path in (STYLE_DIR / "sizes").glob("*.css")}
 BRANDS = {path.stem for path in (STYLE_DIR / "brands").glob("*.css")}
+PATTERN_STYLES_DIR = STYLE_DIR / "patterns"
+BACKGROUND_PATTERNS = {"none"} | {
+    path.stem for path in PATTERN_STYLES_DIR.glob("*.css")
+}
 
 
 def read_template(path: Path) -> dict:
@@ -119,6 +123,8 @@ def render_slide(
     template: dict,
     values: dict[str, object],
     *,
+    theme: str = "light",
+    background_pattern: str = "none",
     logo_html: str = "",
     logo_position: str = "top-right",
 ) -> str:
@@ -138,7 +144,11 @@ def render_slide(
     if replacements:
         pattern = re.compile("|".join(re.escape(token) for token in replacements))
         body = pattern.sub(lambda match: replacements[match.group(0)], body)
-    return f'<section class="slide layout-{esc(template["id"])}">\n{body}\n</section>'
+    return (
+        f'<section class="slide layout-{esc(template["id"])}" '
+        f'data-theme="{esc(theme)}" '
+        f'data-background-pattern="{esc(background_pattern)}">\n{body}\n</section>'
+    )
 
 
 def validate_source(source: object) -> dict:
@@ -148,8 +158,12 @@ def validate_source(source: object) -> dict:
     title = source.get("title")
     if not isinstance(title, str) or not title.strip():
         raise ValueError("'title' must be a non-empty string")
+    if "output" in source and (
+        not isinstance(source["output"], str) or not source["output"].strip()
+    ):
+        raise ValueError("'output' must be a non-empty path string")
     theme = source.get("theme", "light")
-    if theme not in THEMES:
+    if not isinstance(theme, str) or theme not in THEMES:
         raise ValueError(f"'theme' must be one of: {', '.join(sorted(THEMES))}")
     size = source.get("size", "widescreen")
     if size not in SIZES:
@@ -161,6 +175,32 @@ def validate_source(source: object) -> dict:
         raise ValueError("'brand' must be a non-empty string")
     if brand not in BRANDS:
         raise ValueError(f"'brand' must be one of: {', '.join(sorted(BRANDS))}")
+    default_pattern = source.get("background_pattern", "none")
+    if not isinstance(default_pattern, str) or default_pattern not in BACKGROUND_PATTERNS:
+        choices = ", ".join(sorted(BACKGROUND_PATTERNS))
+        raise ValueError(f"'background_pattern' must be one of: {choices}")
+    footer_field = {"name": "footer", "type": "text", "max_chars": 160}
+
+    def validate_footer(value: object, location: str) -> str:
+        return get_field_type("text").validate(value, footer_field, location=location)
+
+    presentation_footer = (
+        validate_footer(source["footer"], "'footer'")
+        if "footer" in source
+        else None
+    )
+    slides_source = source.get("slides")
+    if not isinstance(slides_source, list) or not slides_source:
+        raise ValueError("'slides' must be a non-empty array")
+    slide_themes = []
+    for index, slide_source in enumerate(slides_source, start=1):
+        if not isinstance(slide_source, dict):
+            raise ValueError(f"Slide {index} must be an object")
+        slide_theme = slide_source.get("theme", theme)
+        if not isinstance(slide_theme, str) or slide_theme not in THEMES:
+            choices = ", ".join(sorted(THEMES))
+            raise ValueError(f"Slide {index} 'theme' must be one of: {choices}")
+        slide_themes.append(slide_theme)
     available = {str(template["id"]): template for template in templates()}
     logo_positions = list(
         dict.fromkeys(
@@ -194,8 +234,12 @@ def validate_source(source: object) -> dict:
             logo_theme: embed_logo(logo_path, f"Logo for theme '{logo_theme}'")
             for logo_theme, logo_path in logo_source.items()
         }
-        if theme not in embedded_logo:
-            raise ValueError(f"'logo' must provide an image for the active theme '{theme}'")
+        missing_logo_themes = sorted(set(slide_themes) - embedded_logo.keys())
+        if missing_logo_themes:
+            if missing_logo_themes == [theme]:
+                raise ValueError(f"'logo' must provide an image for the active theme '{theme}'")
+            choices = ", ".join(missing_logo_themes)
+            raise ValueError(f"'logo' must provide an image for slide theme(s): {choices}")
     else:
         raise ValueError("'logo' must be an image path, data URI, or theme-to-image object")
     default_logo_position = logo_positions[0] if logo_positions else ""
@@ -210,23 +254,50 @@ def validate_source(source: object) -> dict:
         raise ValueError("'logo_alt' must be a non-empty string")
     if len(logo_alt) > 120:
         raise ValueError("'logo_alt' must be 120 characters or fewer")
-    slides_source = source.get("slides")
-    if not isinstance(slides_source, list) or not slides_source:
-        raise ValueError("'slides' must be a non-empty array")
-
     slides = []
     for index, slide_source in enumerate(slides_source, start=1):
-        if not isinstance(slide_source, dict):
-            raise ValueError(f"Slide {index} must be an object")
+        slide_theme = slide_themes[index - 1]
+        slide_pattern = slide_source.get("background_pattern", default_pattern)
+        if not isinstance(slide_pattern, str) or slide_pattern not in BACKGROUND_PATTERNS:
+            choices = ", ".join(sorted(BACKGROUND_PATTERNS))
+            raise ValueError(
+                f"Slide {index} 'background_pattern' must be one of: {choices}"
+            )
         layout = slide_source.get("layout")
         if layout not in available:
             raise ValueError(f"Slide {index} has unknown layout {layout!r}")
+        template = available[layout]
+        template_fields = template["fields"]
+        supports_footer = any(
+            isinstance(field, dict) and field.get("name") == "footer"
+            for field in template_fields
+        )
+        if ("footer" in source or "footer" in slide_source) and not supports_footer:
+            raise ValueError(
+                f"Slide {index} ({layout}) cannot use a 'footer' attribute because "
+                "the layout does not declare a footer field"
+            )
+        slide_footer = (
+            validate_footer(slide_source["footer"], f"Slide {index} 'footer'")
+            if "footer" in slide_source
+            else None
+        )
+        slide_logo_position = slide_source.get("logo_position", logo_position)
+        template_logo_positions = template.get("logo_slots", [])
+        if not isinstance(slide_logo_position, str) or (
+            slide_logo_position not in template_logo_positions
+            and (logo_source or "logo_position" in slide_source or "logo_position" in source)
+        ):
+            choices = ", ".join(template_logo_positions)
+            raise ValueError(
+                f"Slide {index} ({layout}) 'logo_position' must be one of: "
+                f"{choices or '(none)'}"
+            )
         values = slide_source.get("values", {})
         if not isinstance(values, dict):
             raise ValueError(f"Slide {index} 'values' must be an object")
         if any(not isinstance(name, str) for name in values):
             raise ValueError(f"Slide {index} field names must be strings")
-        template = available[layout]
         fields = template["fields"]
         assert isinstance(fields, list)
         known_fields = {str(field["name"]): field for field in fields if isinstance(field, dict)}
@@ -244,17 +315,30 @@ def validate_source(source: object) -> dict:
                 raise ValueError(f"Slide {index} ({layout}) requires '{name}'")
             location = f"Slide {index} ({layout}) field '{name}'"
             normalized[name] = handler.validate(value, field, location=location)
-        slides.append({"layout": layout, "values": normalized})
+        normalized_slide = {"layout": layout, "values": normalized}
+        if "theme" in slide_source:
+            normalized_slide["theme"] = slide_theme
+        if "background_pattern" in slide_source:
+            normalized_slide["background_pattern"] = slide_pattern
+        if "logo_position" in slide_source:
+            normalized_slide["logo_position"] = slide_logo_position
+        if "footer" in slide_source:
+            normalized_slide["footer"] = slide_footer
+        slides.append(normalized_slide)
     normalized_source = {
         "title": title,
         "theme": theme,
         "size": size,
         "brand": brand,
+        "background_pattern": default_pattern,
         "logo": logo_source,
         "logo_position": logo_position,
         "logo_alt": logo_alt,
         "slides": slides,
     }
+    if "footer" in source:
+        normalized_source["footer"] = presentation_footer
+    # The output path controls file generation, not the presentation itself.
     if embedded_logo:
         normalized_source["_embedded_logo"] = embedded_logo
     return normalized_source
@@ -264,24 +348,44 @@ def render_source(source: dict) -> str:
     """Build a deck from validated source data, embedding its safe JSON source."""
     normalized = validate_source(source)
     available = {str(template["id"]): template for template in templates()}
-    logo_html = ""
     embedded_logo = normalized.get("_embedded_logo", "")
-    logo_data = (
-        embedded_logo.get(normalized["theme"], "")
-        if isinstance(embedded_logo, dict)
-        else embedded_logo
-    )
-    if logo_data:
-        logo_html = (
+
+    def logo_for_theme(slide_theme: str) -> str:
+        logo_data = (
+            embedded_logo.get(slide_theme, "")
+            if isinstance(embedded_logo, dict)
+            else embedded_logo
+        )
+        if not logo_data:
+            return ""
+        return (
             f'<img class="slide-logo" src="{esc(logo_data)}" '
             f'alt="{esc(normalized["logo_alt"])}">'
         )
+
+    slide_patterns = {
+        slide.get("background_pattern", normalized["background_pattern"])
+        for slide in normalized["slides"]
+    }
+
+    def values_for_slide(slide: dict) -> dict[str, object]:
+        values = dict(slide["values"])
+        if "footer" in slide:
+            values["footer"] = slide["footer"]
+        elif "footer" in normalized:
+            values["footer"] = normalized["footer"]
+        return values
+
     rendered = [
         render_slide(
             available[slide["layout"]],
-            slide["values"],
-            logo_html=logo_html,
-            logo_position=normalized["logo_position"],
+            values_for_slide(slide),
+            theme=slide.get("theme", normalized["theme"]),
+            background_pattern=slide.get(
+                "background_pattern", normalized["background_pattern"]
+            ),
+            logo_html=logo_for_theme(slide.get("theme", normalized["theme"])),
+            logo_position=slide.get("logo_position", normalized["logo_position"]),
         )
         for slide in normalized["slides"]
     ]
@@ -308,17 +412,29 @@ def render_source(source: dict) -> str:
         normalized["size"],
         normalized["brand"],
         rendered,
+        background_patterns=slide_patterns,
         source_data=source_data,
     )
 
 
-def css_bundle(theme: str, size: str, brand: str) -> str:
+def css_bundle(
+    theme: str,
+    size: str,
+    brand: str,
+    background_patterns: set[str] | None = None,
+) -> str:
+    theme_files = [theme, *sorted(THEMES - {theme})]
     files = [
         STYLE_DIR / "base.css",
-        STYLE_DIR / "themes" / f"{theme}.css",
+        *(STYLE_DIR / "themes" / f"{theme_name}.css" for theme_name in theme_files),
         STYLE_DIR / "sizes" / f"{size}.css",
         STYLE_DIR / "brands" / f"{brand}.css",
     ]
+    selected_patterns = background_patterns or set()
+    for pattern in sorted(selected_patterns - {"none"}):
+        if pattern not in BACKGROUND_PATTERNS:
+            raise ValueError(f"Unknown background pattern {pattern!r}")
+        files.append(PATTERN_STYLES_DIR / f"{pattern}.css")
     return "\n".join(path.read_text(encoding="utf-8") for path in files)
 
 
@@ -625,9 +741,10 @@ def make_deck(
     brand: str,
     slides: list[str],
     *,
+    background_patterns: set[str] | None = None,
     source_data: dict | None = None,
 ) -> str:
-    style = css_bundle(theme, size, brand)
+    style = css_bundle(theme, size, brand, background_patterns)
     runtime = browser_runtime()
     title_html = esc(title)
     slides_html = "\n".join(slides)
@@ -663,13 +780,28 @@ def make_deck(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Create a self-contained HTML slide presentation from JSON.")
     parser.add_argument("source", type=Path, help="JSON file describing the presentation")
-    parser.add_argument("-o", "--output", type=Path, help="output HTML path (defaults to the source filename with .html)")
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        help="output HTML path (overrides JSON 'output'; defaults to the source filename with .html)",
+    )
     args = parser.parse_args()
     source_path = args.source.expanduser()
-    output = (args.output.expanduser() if args.output else source_path.with_suffix(".html"))
     try:
         source = json.loads(source_path.read_text(encoding="utf-8"))
         deck = render_source(source)
+        if args.output:
+            output = args.output.expanduser()
+        elif "output" in source:
+            configured_output = Path(source["output"]).expanduser()
+            output = (
+                configured_output
+                if configured_output.is_absolute()
+                else source_path.parent / configured_output
+            )
+        else:
+            output = source_path.with_suffix(".html")
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(deck, encoding="utf-8")
     except (OSError, json.JSONDecodeError, ValueError) as error:

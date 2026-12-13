@@ -1,0 +1,4 @@
+.slide[data-background-pattern="edge-panel"]::before {
+  background: linear-gradient(90deg, transparent 0 90%, var(--accent) 90% 100%);
+  opacity: .10;
+}

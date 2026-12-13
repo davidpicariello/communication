@@ -21,6 +21,159 @@ BROWSER = shutil.which("chromium") or shutil.which("chromium-browser") or shutil
 
 @unittest.skipUnless(BROWSER, "Chromium is not installed; skipping browser overflow test")
 class BrowserOverflowTests(unittest.TestCase):
+    def test_mixed_slide_themes_apply_matching_brand_palettes(self):
+        source = {
+            "title": "Mixed theme browser test",
+            "theme": "light",
+            "brand": "google",
+            "size": "widescreen",
+            "slides": [
+                {
+                    "layout": "title",
+                    "values": {"title": "Light slide"},
+                },
+                {
+                    "layout": "title",
+                    "theme": "dark",
+                    "values": {"title": "Dark slide"},
+                },
+            ],
+        }
+        deck = render_source(source)
+        probe_script = r"""
+<script>
+window.addEventListener("load", () => setTimeout(() => {
+  const slides = [...document.querySelectorAll(".slide")];
+  document.body.dataset.themeProbe = JSON.stringify(slides.map((slide) => {
+    const style = getComputedStyle(slide);
+    return {
+      theme: slide.dataset.theme,
+      background: style.backgroundColor,
+      foreground: style.color,
+      accent: style.getPropertyValue("--accent").trim()
+    };
+  }));
+}, 100));
+</script>
+"""
+        deck = deck.replace("</body>", f"{probe_script}</body>")
+
+        with tempfile.TemporaryDirectory(dir=REPOSITORY_ROOT, prefix=".mixed-theme-browser-test-") as directory:
+            deck_path = Path(directory) / "mixed-themes.html"
+            deck_path.write_text(deck, encoding="utf-8")
+            result = subprocess.run(
+                [
+                    BROWSER,
+                    "--headless",
+                    "--no-sandbox",
+                    "--disable-gpu",
+                    "--disable-dev-shm-usage",
+                    "--run-all-compositor-stages-before-draw",
+                    "--virtual-time-budget=5000",
+                    "--window-size=1280,720",
+                    "--dump-dom",
+                    deck_path.as_uri(),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=45,
+                check=False,
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        probe_match = re.search(r'data-theme-probe="([^"]+)"', result.stdout)
+        self.assertIsNotNone(probe_match, result.stdout[-4000:])
+        probe = json.loads(html.unescape(probe_match.group(1)))
+        self.assertEqual(probe[0], {
+            "theme": "light",
+            "background": "rgb(255, 255, 255)",
+            "foreground": "rgb(32, 33, 36)",
+            "accent": "#1a73e8",
+        })
+        self.assertEqual(probe[1], {
+            "theme": "dark",
+            "background": "rgb(32, 33, 36)",
+            "foreground": "rgb(232, 234, 237)",
+            "accent": "#8ab4f8",
+        })
+
+    def test_background_patterns_render_behind_slide_content(self):
+        patterns = [
+            "none",
+            "wash",
+            "edge-panel",
+            "corner-arc",
+            "angled-edge",
+            "modular-blocks",
+            "folded-ribbon",
+            "overlapping-discs",
+        ]
+        source = {
+            "title": "Background pattern browser test",
+            "brand": "default",
+            "size": "widescreen",
+            "slides": [
+                {
+                    "layout": "title",
+                    "background_pattern": pattern,
+                    "values": {"title": pattern.replace("-", " ").title()},
+                }
+                for pattern in patterns
+            ],
+        }
+        deck = render_source(source)
+        probe_script = r"""
+<script>
+window.addEventListener("load", () => setTimeout(() => {
+  const results = [...document.querySelectorAll(".slide")].map((slide) => {
+    const layer = getComputedStyle(slide, "::before");
+    return {
+      pattern: slide.dataset.backgroundPattern,
+      display: layer.display,
+      background: layer.backgroundImage,
+      contentZ: getComputedStyle(slide.firstElementChild).zIndex
+    };
+  });
+  document.body.dataset.patternProbe = JSON.stringify(results);
+}, 100));
+</script>
+"""
+        deck = deck.replace("</body>", f"{probe_script}</body>")
+
+        with tempfile.TemporaryDirectory(dir=REPOSITORY_ROOT, prefix=".pattern-browser-test-") as directory:
+            deck_path = Path(directory) / "patterns.html"
+            deck_path.write_text(deck, encoding="utf-8")
+            result = subprocess.run(
+                [
+                    BROWSER,
+                    "--headless",
+                    "--no-sandbox",
+                    "--disable-gpu",
+                    "--disable-dev-shm-usage",
+                    "--run-all-compositor-stages-before-draw",
+                    "--virtual-time-budget=5000",
+                    "--window-size=1280,720",
+                    "--dump-dom",
+                    deck_path.as_uri(),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=45,
+                check=False,
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        probe_match = re.search(r'data-pattern-probe="([^"]+)"', result.stdout)
+        self.assertIsNotNone(probe_match, result.stdout[-4000:])
+        probe = json.loads(html.unescape(probe_match.group(1)))
+        self.assertEqual([item["pattern"] for item in probe], patterns)
+        self.assertEqual(probe[0]["display"], "none")
+        for item in probe[1:]:
+            with self.subTest(pattern=item["pattern"]):
+                self.assertNotEqual(item["display"], "none")
+                self.assertNotEqual(item["background"], "none")
+                self.assertGreater(int(item["contentZ"]), 0)
+
     def test_wrapped_bullets_fit_and_report_residual_overflow_after_resize(self):
         short_bullets = [
             "12345678911234567892123456789312345678941234567895 12345678961234",

@@ -1,0 +1,6 @@
+.slide[data-background-pattern="wash"]::before {
+  background:
+    radial-gradient(ellipse at 100% 0%, var(--accent) 0%, transparent 46%),
+    linear-gradient(138deg, transparent 48%, var(--surface) 100%);
+  opacity: .18;
+}

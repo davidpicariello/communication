@@ -1,0 +1,10 @@
+.slide[data-background-pattern="modular-blocks"]::before {
+  background-image:
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--muted), var(--muted)),
+    linear-gradient(var(--accent), var(--accent));
+  background-position: 100% 100%, 78% 60%, 63% 80%;
+  background-repeat: no-repeat;
+  background-size: 23% 38%, 16% 25%, 11% 17%;
+  opacity: .16;
+}
