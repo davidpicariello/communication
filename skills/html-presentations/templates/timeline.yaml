@@ -1,5 +1,8 @@
 name: Timeline
 description: Present milestones or events in chronological order.
+logo_slots:
+  - top-right
+  - bottom-left
 fields:
   - name: title
     label: Slide title
@@ -7,12 +10,6 @@ fields:
     required: true
     example: From analysis to safer streets
     max_chars: 81
-  - name: intro
-    label: Optional context
-    type: text
-    required: false
-    example: A phased plan makes results measurable.
-    max_chars: 210
   - name: milestones
     label: Milestones (include a date and description per item)
     type: bullets
@@ -33,9 +30,12 @@ fields:
     example: Department of Public Safety and Awareness and Concern
     max_chars: 160
 body: |
-  <div class="content-slide">
-    <h2>{{title}}</h2>
-    <p class="intro">{{intro}}</p>
-    <ol class="timeline-list">{{milestones}}</ol>
+  <div class="slide-logo-slot slide-logo-slot--top-right">{{logo:top-right}}</div>
+  <div class="content-slide" data-fit-group="content" data-fit-boundary="slide-content">
+    <h2 class="logo-safe-heading" data-slide-label data-fit-field="title" data-fit-min="30">{{title}}</h2>
+    <ol class="timeline-list" data-fit-field="milestones" data-fit-min="16">{{milestones}}</ol>
   </div>
-  <footer class="slide-footer">{{footer}}</footer>
+  <footer class="slide-footer" data-fit-group="footer" data-fit-boundary="footer">
+    <span class="slide-footer-logo">{{logo:bottom-left}}</span>
+    <span class="slide-footer-text" data-fit-field="footer" data-fit-min="11">{{footer}}</span>
+  </footer>

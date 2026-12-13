@@ -1,0 +1,11 @@
+templates:
+  - title
+  - agenda
+  - section
+  - text-bullets
+  - two-column
+  - comparison
+  - timeline
+  - image-text
+  - quote
+  - statistic

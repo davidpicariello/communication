@@ -1,0 +1,6 @@
+.slide[data-background-pattern="corner-arc"]::before {
+  background:
+    radial-gradient(circle at 108% 112%, transparent 0 23%, var(--accent) 23.2% 24%, transparent 24.2%),
+    radial-gradient(circle at 108% 112%, var(--accent) 0 23%, transparent 23.2%);
+  opacity: .13;
+}

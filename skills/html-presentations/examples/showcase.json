@@ -1,0 +1,259 @@
+{
+  "title": "Presentation Feature Showcase",
+  "output": "index.html",
+  "theme": "light",
+  "size": "widescreen",
+  "brand": "default",
+  "footer": "Presentation examples",
+  "logo": {
+    "light": "assets/acme-inc-logo.svg",
+    "dark": "assets/acme-inc-anvil-logo.svg"
+  },
+  "logo_alt": "Acme Inc. logo",
+  "logo_position": "top-right",
+  "slides": [
+    {
+      "layout": "title",
+      "background_pattern": "none",
+      "values": {
+        "title": "Presentation Feature Showcase",
+        "subtitle": "A tour of the available themes, slide layouts, and decorative background patterns.",
+        "presenter": "HTML Presentation Builder"
+      }
+    },
+    {
+      "layout": "section",
+      "background_pattern": "none",
+      "values": {
+        "title": "Available themes",
+        "section_label": "Themes"
+      }
+    },
+    {
+      "layout": "section",
+      "background_pattern": "none",
+      "values": {
+        "title": "Light theme",
+        "section_label": "Theme: light",
+        "subtitle": "A bright background with dark text and blue accents."
+      },
+      "theme": "light"
+    },
+    {
+      "layout": "section",
+      "background_pattern": "none",
+      "values": {
+        "title": "Dark theme",
+        "section_label": "Theme: dark",
+        "subtitle": "A dark background with light text and brighter accents."
+      },
+      "theme": "dark"
+    },
+    {
+      "layout": "section",
+      "background_pattern": "none",
+      "values": {
+        "title": "Slide layouts",
+        "section_label": "Layouts",
+        "subtitle": "Layouts control where text and images are displayed."
+      }
+    },
+    {
+      "layout": "title",
+      "background_pattern": "none",
+      "values": {
+        "title": "layout: title -- Introduce a presentation",
+        "subtitle": "Use a clear title, a short subtitle, and presenter details to open a deck.",
+        "presenter": "Title layout example"
+      }
+    },
+    {
+      "layout": "agenda",
+      "background_pattern": "none",
+      "values": {
+        "title": "layout: agenda -- Organize topics with an agenda",
+        "intro": "Set expectations before the main content.",
+        "sections": [
+          "Introduce the topic",
+          "Explore the main ideas",
+          "Summarize the key points"
+        ]
+      }
+    },
+    {
+      "layout": "section",
+      "background_pattern": "none",
+      "values": {
+        "title": "Mark a transition between topics",
+        "section_label": "layout: section",
+        "subtitle": "A section slide signals a change in focus."
+      }
+    },
+    {
+      "layout": "text-bullets",
+      "background_pattern": "none",
+      "values": {
+        "title": "layout: text-bullets -- Explain key points with bullets",
+        "intro": "Use a short list to make information easy to scan.",
+        "bullets": [
+          "Keep each point focused",
+          "Use parallel, concise phrasing",
+          "Limit the list to essential ideas"
+        ]
+      }
+    },
+    {
+      "layout": "two-column",
+      "background_pattern": "none",
+      "values": {
+        "title": "layout: two-column -- Present two ideas side by side",
+        "left_heading": "First idea",
+        "left_content": "Use the left column to introduce one perspective, option, or part of a larger idea.",
+        "right_heading": "Second idea",
+        "right_content": "Use the right column for a complementary perspective, option, or next step."
+      }
+    },
+    {
+      "layout": "comparison",
+      "background_pattern": "none",
+      "logo_position": "bottom-left",
+      "values": {
+        "title": "layout: comparison -- Compare two approaches",
+        "left_heading": "Approach A",
+        "left_bullets": [
+          "Start with a small pilot",
+          "Gather feedback as you go",
+          "Refine the approach over time"
+        ],
+        "right_heading": "Approach B",
+        "right_bullets": [
+          "Plan for a larger initial effort",
+          "Coordinate several workstreams",
+          "Deliver a comprehensive result"
+        ]
+      }
+    },
+    {
+      "layout": "timeline",
+      "background_pattern": "none",
+      "values": {
+        "title": "layout: timeline -- Show milestones in sequence",
+        "milestones": [
+          "Jan 2026 \u2014 Define the goal",
+          "Feb 2026 \u2014 Gather information",
+          "Mar 2026 \u2014 Review possible options",
+          "Apr 2026 \u2014 Share the next steps"
+        ]
+      }
+    },
+    {
+      "layout": "image-text",
+      "background_pattern": "none",
+      "logo_position": "bottom-left",
+      "values": {
+        "title": "layout: image-text -- Pair an image with supporting text",
+        "image": "assets/stop-sign.svg",
+        "alt": "A red stop sign with white lettering",
+        "content": "An image can provide context or visual interest while a short description explains why it matters."
+      }
+    },
+    {
+      "layout": "quote",
+      "background_pattern": "none",
+      "values": {
+        "quote": "layout: quote -- A short quotation can make an idea more memorable.",
+        "attribution": "Quote layout example"
+      }
+    },
+    {
+      "layout": "statistic",
+      "background_pattern": "none",
+      "values": {
+        "value": "42%",
+        "description": "layout: statistic -- Use one large number to make a key measure stand out.",
+        "source": "Illustrative value"
+      }
+    },
+    {
+      "layout": "section",
+      "background_pattern": "none",
+      "values": {
+        "title": "Background patterns",
+        "section_label": "Patterns",
+        "subtitle": "Use patterns to add flair to your presentation."
+      }
+    },
+    {
+      "layout": "section",
+      "theme": "light",
+      "background_pattern": "wash",
+      "values": {
+        "title": "background: wash -- Quiet Wash",
+        "section_label": "Pattern example",
+        "subtitle": "A subtle tonal gradient adds depth without competing with content."
+      }
+    },
+    {
+      "layout": "section",
+      "theme": "dark",
+      "background_pattern": "edge-panel",
+      "logo_position": "top-right",
+      "values": {
+        "title": "background: edge-panel -- Edge Panel",
+        "section_label": "Pattern example",
+        "subtitle": "A restrained vertical panel creates a recurring visual signature."
+      }
+    },
+    {
+      "layout": "section",
+      "theme": "light",
+      "background_pattern": "corner-arc",
+      "values": {
+        "title": "background: corner-arc -- Corner Arc",
+        "section_label": "Pattern example",
+        "subtitle": "A cropped arc adds a decorative accent to the slide."
+      }
+    },
+    {
+      "layout": "section",
+      "theme": "light",
+      "background_pattern": "angled-edge",
+      "values": {
+        "title": "background: angled-edge -- Angled Edge",
+        "section_label": "Pattern example",
+        "subtitle": "A broad diagonal plane adds energy while keeping the text area quiet."
+      }
+    },
+    {
+      "layout": "section",
+      "theme": "light",
+      "background_pattern": "modular-blocks",
+      "values": {
+        "title": "background: modular-blocks -- Modular Blocks",
+        "section_label": "Pattern example",
+        "subtitle": "Oversized staggered rectangles add a geometric treatment."
+      }
+    },
+    {
+      "layout": "section",
+      "theme": "light",
+      "background_pattern": "folded-ribbon",
+      "values": {
+        "title": "background: folded-ribbon -- Folded Ribbon",
+        "section_label": "Pattern example",
+        "subtitle": "A broad folded band brings motion to openers and transitions."
+      }
+    },
+    {
+      "layout": "section",
+      "theme": "light",
+      "background_pattern": "overlapping-discs",
+      "logo_position": "bottom-left",
+      "values": {
+        "title": "background: overlapping-discs -- Overlapping Discs",
+        "section_label": "Pattern example",
+        "subtitle": "Two offset circles create a softer layered treatment."
+      }
+    }
+  ]
+}

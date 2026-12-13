@@ -1,0 +1,5 @@
+.slide[data-background-pattern="folded-ribbon"]::before {
+  background:
+    linear-gradient(132deg, transparent 0 61%, var(--accent) 61% 75%, var(--muted) 75% 77%, var(--accent) 77% 91%, transparent 91%);
+  opacity: .11;
+}
